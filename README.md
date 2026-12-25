@@ -5,7 +5,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 ## Files
 
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
-- `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
+- `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 
 ## Run it
 
