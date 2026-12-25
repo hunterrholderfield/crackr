@@ -76,6 +76,7 @@ button.tool{font-size:16px;padding:8px 10px}
 button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:not-allowed}
 .vrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.vrow button{padding:8px 0;font-size:17px}
 .share{white-space:pre-wrap;font-family:var(--body);background:#fff;border:3px dashed var(--ink);border-radius:12px;padding:10px;margin:0;font-size:16px}
+.code{font-size:20px;letter-spacing:1px;white-space:nowrap;user-select:all}
 .shake{animation:shake .5s}
 @keyframes shake{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 @media (max-width:400px){.dial{width:112px}h2{font-size:25px}.mark{font-size:36px}}
@@ -92,6 +93,7 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
   <section class="card" id="card" aria-live="polite"></section>
 </main>
 <script src="vaults.js"></script>
+<script src="account.js"></script>
 <script>
 const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
 const TCOL=['var(--tin)','var(--copper)','var(--silver)','var(--gold)','var(--diamond)'];
@@ -120,8 +122,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const $=id=>document.getElementById(id);
 
 // Loot from finished heists goes into a bank kept in this browser. The item shop spends it.
-const store={get(){try{return JSON.parse(localStorage.getItem('crackr.v1'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('crackr.v1',JSON.stringify(v))}catch(e){}}};
-const playedToday=()=>store.get().lastDay===dayNo();
+// set() also sends the change to the player's account, if they have one (account.js); put() only writes here.
+const store={get(){try{return JSON.parse(localStorage.getItem('crackr.v1'))||{}}catch(e){return{}}},put(v){try{localStorage.setItem('crackr.v1',JSON.stringify(v))}catch(e){}},set(v){store.put(v);queueSync()}};
+// A device in an earlier time zone may see a synced heist dated tomorrow. It still counts as today's.
+const playedToday=()=>{const n=store.get().lastDay-dayNo();return n===0||n===1};
 // Tools are used up, one of each per heist, and only in the scored heist. Dials are bought once and only change the look.
 const TOOLS={
   key:{n:'Skeleton key',price:750000,max:3,d:'Cancels one alarm.'},
@@ -207,10 +211,10 @@ function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm
 function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
 function useKey(yes){const l=S.locks[S.i];if(yes){spend('key');l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
   else{l.status='alarm';l.pay=earned(l)/2}S.phase='resolved';render()}
-function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored){const s=store.get();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;store.set(s)}S.counted=true}render()}}
+function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored&&store.get().lastDay===S.day)S.scored=false;if(S.scored){const s=store.get();markStreak(s,S.day);s.lastPay=total();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;store.set(s)}S.counted=true}render()}}
 function shareText(){const sym={won:['','①','②','③'],key:'🗝️',alarm:'🚨',miss:'✖️'},
   tools=[['key','🗝️'],['pick','🪛'],['scope','🩺'],['watch','⏱️']].filter(t=>S.used[t[0]]).map(t=>t[1]).join(' ');
-  return'CrackR day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')')+'\n'+money(total())+' of '+money(MAXLOOT)+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')+(tools?'\nTools: '+tools:'')}
+  return'CrackR day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')')+'\n'+money(total())+' of '+money(MAXLOOT)+(S.scored&&streakNow(store.get(),S.day)>1?'\n🔥 '+streakNow(store.get(),S.day)+' day streak':'')+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')+(tools?'\nTools: '+tools:'')}
 
 function arc(a0,a1,r){const p=a=>{const t=a*Math.PI/180;return(100+r*Math.sin(t)).toFixed(1)+' '+(100-r*Math.cos(t)).toFixed(1)};return'M'+p(a0)+'A'+r+' '+r+' 0 0 1 '+p(a1)}
 function dial(l){const D=DIALS[dialNow()],L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
@@ -238,12 +242,12 @@ function render(){
     +'<li>After a good answer, bank the loot or turn the lock again. A second turn pays 1.5x and a third pays 2x.</li>'
     +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
     +'<li>So start common on purpose, then climb.</li></ol>'
-    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')
-    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools. The star marks today\'s vault.</p></div>'+shop();
+    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')+streakPanel(store.get(),dayNo())
+    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools. The star marks today\'s vault.</p></div>'+shop()+accountPanel();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
     h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was a practice run on vault '+(S.v+1)+', so nothing went into your bank.')+'</p>'
-    +'<pre class="share" id="share">'+esc(shareText())+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-home">Back to the vaults</button></div>'+shop()
+    +'<pre class="share" id="share">'+esc(shareText())+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-home">Back to the vaults</button></div>'+streakPanel(st,dayNo())+shop()+accountPanel()
     +'<table><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>';
   }else{
     h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap">'+dial(l)+ladder(l)+'</div>';
@@ -276,11 +280,13 @@ function render(){
   on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-pick',()=>usePick(true));on('b-nopick',()=>usePick(false));on('b-scope',useScope);on('b-watch',useWatch);
   c.querySelectorAll('[data-tool],[data-dial]').forEach(b=>b.onclick=shopClick);
   on('b-copy',()=>{const b=$('b-copy');navigator.clipboard.writeText(shareText()).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')});
+  wireAccount();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
   else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
 }
 function start(d){S=d&&d.phase&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();render();
-  if(S.phase==='answer'){if(S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}}
+  if(S.phase==='answer'){if(S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}
+  initAccount()}
 if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
 </script>
 </body>
