@@ -69,6 +69,10 @@ td,th{text-align:left;padding:5px 4px;border-bottom:2px solid var(--paper-2);ver
 td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .shop{border-top:3px dashed var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px}
+.item button{flex:none}
+.swatch{display:inline-block;width:18px;height:18px;border:5px solid;border-radius:50%;margin-right:6px;vertical-align:-3px;outline:2px solid var(--ink)}
+button.tool{font-size:16px;padding:8px 10px}
+.hint{background:var(--paper-2);border:3px dashed var(--ink);border-radius:12px;padding:8px 10px;font-weight:500}
 button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:not-allowed}
 .vrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.vrow button{padding:8px 0;font-size:17px}
 .share{white-space:pre-wrap;font-family:var(--body);background:#fff;border:3px dashed var(--ink);border-radius:12px;padding:10px;margin:0;font-size:16px}
@@ -117,18 +121,46 @@ const $=id=>document.getElementById(id);
 
 // Loot from finished heists goes into a bank kept in this browser. The item shop spends it.
 const store={get(){try{return JSON.parse(localStorage.getItem('crackr.v1'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('crackr.v1',JSON.stringify(v))}catch(e){}}};
-const KEY_PRICE=750000, KEY_MAX=3;
 const playedToday=()=>store.get().lastDay===dayNo();
-const keysHeld=()=>store.get().keys||0, bankBal=()=>store.get().bank||0;
-function buyKey(){const s=store.get();if((s.bank||0)>=KEY_PRICE&&(s.keys||0)<KEY_MAX&&(s.heists||0)>0){s.bank-=KEY_PRICE;s.keys=(s.keys||0)+1;store.set(s)}render()}
-function shop(){const s=store.get(),held=s.keys||0,bal=s.bank||0,open=(s.heists||0)>0;
-  const why=!open?'The shop opens after your first heist.':held>=KEY_MAX?'You can hold '+KEY_MAX+' keys at most.':bal<KEY_PRICE?'You need '+money(KEY_PRICE-bal)+' more.':'';
-  return'<div class="shop"><p class="eyebrow">Item shop</p><p>Bank balance <b>'+money(bal)+'</b></p>'
-  +'<div class="item"><div><b>Skeleton key</b>, '+money(KEY_PRICE)+'<br><span class="note">Cancels one alarm. One per heist. You hold '+held+'.</span></div>'
-  +'<button id="b-buy"'+(why?' disabled':'')+'>Buy</button></div>'+(why?'<p class="note">'+why+'</p>':'')+'<p class="note">More items are on the way.</p></div>'}
+// Tools are used up, one of each per heist, and only in the scored heist. Dials are bought once and only change the look.
+const TOOLS={
+  key:{n:'Skeleton key',price:750000,max:3,d:'Cancels one alarm.'},
+  pick:{n:'Lock pick',price:400000,max:3,d:'Miss on your first turn and try that lock again.'},
+  scope:{n:'Stethoscope',price:300000,max:3,d:'Hear the first letter and length of a rarer answer.'},
+  watch:{n:'Stopwatch',price:150000,max:5,d:'Adds 15 seconds to the clock.'}};
+const DIALS={
+  steel:{n:'Steel dial',price:0,ring:'var(--steel)',face:'var(--night-2)',knob:'var(--loot)'},
+  gum:{n:'Bubblegum dial',price:500000,ring:'#ff9ecb',face:'#8c2f6b',knob:'#fff4d6'},
+  jade:{n:'Jade dial',price:1000000,ring:'#1f7a5c',face:'#0f3d33',knob:'#3ddc97'},
+  gold:{n:'Solid gold dial',price:2500000,ring:'#5c3a12',face:'#ffc93c',knob:'#fff4d6'}};
+const WATCH_SECS=15;
+// Keys keep their original field so existing saves carry over.
+const heldIn=(s,id)=>(id==='key'?s.keys:(s.items||{})[id])||0, held=id=>heldIn(store.get(),id);
+function setHeld(s,id,n){if(id==='key')s.keys=n;else s.items={...s.items,[id]:n}}
+const canUse=id=>S.scored&&!S.used[id]&&held(id)>0;
+function spend(id){const s=store.get();setHeld(s,id,Math.max(0,heldIn(s,id)-1));store.set(s);S.used[id]=true}
+const ownsDial=(s,id)=>id==='steel'||(s.dials||[]).includes(id);
+const dialNow=()=>{const s=store.get();return DIALS[s.dial]&&ownsDial(s,s.dial)?s.dial:'steel'};
+function buyTool(id){const s=store.get(),t=TOOLS[id];if((s.bank||0)>=t.price&&heldIn(s,id)<t.max&&(s.heists||0)>0){s.bank-=t.price;setHeld(s,id,heldIn(s,id)+1);store.set(s)}}
+function pickDial(id){const s=store.get(),t=DIALS[id];
+  if(!ownsDial(s,id)){if((s.bank||0)<t.price||!(s.heists>0))return;s.bank-=t.price;s.dials=[...(s.dials||[]),id]}
+  s.dial=id;store.set(s)}
+function shopClick(e){const y=scrollY,k=e.currentTarget.dataset;if(k.tool)buyTool(k.tool);else pickDial(k.dial);render();
+  scrollTo(0,y);const b=document.querySelector(k.tool?'[data-tool="'+k.tool+'"]':'[data-dial="'+k.dial+'"]');if(b)b.focus({preventScroll:true})}
+function shop(){const s=store.get(),bal=s.bank||0,open=(s.heists||0)>0,now=dialNow();
+  const item=(name,note,attr,label,off)=>'<div class="item"><div><b>'+name+'</b><br><span class="note">'+note+'</span></div><button '+attr+(off?' disabled':'')+' aria-label="'+label+' '+name.replace(/<[^>]*>/g,'')+'">'+label+'</button></div>';
+  const short=p=>open&&bal<p?' You need '+money(p-bal)+' more.':'';
+  let h='<div class="shop"><p class="eyebrow">Item shop</p><p>Bank balance <b>'+money(bal)+'</b></p>'
+  +'<p class="note">'+(open?'You can use one of each tool per heist.':'The shop opens after your first heist.')+'</p>';
+  for(const id in TOOLS){const t=TOOLS[id],n=heldIn(s,id),full=n>=t.max;
+    h+=item(t.n,t.d+' '+money(t.price)+'. You hold '+n+' of '+t.max+'.'+(full?'':short(t.price)),'data-tool="'+id+'"','Buy',!open||full||bal<t.price)}
+  h+='<p class="eyebrow">Dial styles</p>';
+  for(const id in DIALS){const t=DIALS[id],own=ownsDial(s,id);
+    h+=item('<i class="swatch" style="background:'+t.face+';border-color:'+t.ring+'"></i>'+t.n,own?'Yours to keep.':money(t.price)+'.'+short(t.price),'data-dial="'+id+'"',id===now?'In use':own?'Use':'Buy',id===now||(!own&&(!open||bal<t.price)))}
+  return h+'</div>'}
 
 let S, tick=null;
-const fresh=(v=todayVault(),scored=false)=>({phase:'intro',v,scored,day:dayNo(),i:0,locks:SETS[v].map(()=>({ans:[],status:'',pay:0,msg:''})),keyUsed:false,deadline:0,counted:false,spin:0});
+const fresh=(v=todayVault(),scored=false)=>({phase:'intro',v,scored,day:dayNo(),i:0,locks:SETS[v].map(()=>({ans:[],status:'',pay:0,msg:''})),used:{},deadline:0,counted:false,spin:0});
 // Each run shuffles the order of the vault's seven questions.
 const ident=()=>SETS[0].map((_,k)=>k);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -138,40 +170,55 @@ function home(){clearInterval(tick);S=fresh();setLocks();render()}
 const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
 const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
 
-function startTimer(){S.deadline=Date.now()+SECS*1000;runTimer()}
+function startTimer(){S.span=SECS*1000;S.deadline=Date.now()+S.span;runTimer()}
 function runTimer(){clearInterval(tick);tick=setInterval(()=>{const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
-  if(bar){bar.style.width=Math.max(0,left/(SECS*10))+'%';bar.parentNode.classList.toggle('low',left<7000)}
+  if(bar){bar.style.width=Math.max(0,left/S.span*100)+'%';bar.parentNode.classList.toggle('low',left<7000)}
   if(left<=0){clearInterval(tick);timeout()}},100)}
 function beginLock(){S.phase='answer';render();startTimer()}
-function timeout(){const l=S.locks[S.i];if(!l.ans.length){l.status='miss';l.pay=0;l.msg='Time ran out before your first answer.'}
+function timeout(){const l=S.locks[S.i];if(!l.ans.length){l.msg='Time ran out before your first answer.';missed(l);render();return}
   else{l.status='won';l.pay=earned(l);l.msg='Time ran out, so you banked what you had.'}S.phase='resolved';render()}
+// A miss on the first turn: a lock pick can reopen the lock, otherwise it pays nothing.
+function missed(l){if(canUse('pick'))S.phase='jam';else{l.status='miss';l.pay=0;S.phase='resolved'}}
+function usePick(yes){const l=S.locks[S.i];if(yes){spend('pick');l.msg='';beginLock()}else{l.status='miss';l.pay=0;S.phase='resolved';render()}}
+// Tools used while the clock runs. Redrawing the card must not lose what the player has typed.
+function redrawAnswer(){const v=$('answer').value;render();$('answer').value=v}
+function useWatch(){if(S.phase!=='answer'||!canUse('watch'))return;spend('watch');S.deadline+=WATCH_SECS*1000;S.span=Math.max(S.span,S.deadline-Date.now());redrawAnswer()}
+// The stethoscope points one tier above the current bar, or at Silver on the first turn.
+function hintFor(L,l){const last=l.ans.length?l.ans[l.ans.length-1]:-1,want=last<0?2:Math.min(4,L.tier(last)+1);
+  const rarer=[...L.names.keys()].filter(i=>i>last),best=rarer.filter(i=>L.tier(i)===want),from=best.length?best:rarer;
+  return from.length?from[Math.floor(Math.random()*from.length)]:-1}
+function useScope(){if(S.phase!=='answer'||!canUse('scope'))return;const l=S.locks[S.i],i=hintFor(LOCKS[S.i],l);if(i<0)return;spend('scope');l.hint=i;redrawAnswer()}
+function hintText(L,l){const i=l.hint;if(i===undefined||(l.ans.length&&i<=l.ans[l.ans.length-1]))return'';
+  const words=L.names[i].split(' ').map(w=>[...w].filter(c=>/[\p{L}\p{N}]/u.test(c)).length).filter(Boolean);
+  return'You hear a '+TIERS[L.tier(i)].n+' answer: starts with '+[...L.names[i]][0].toUpperCase()+', '+words.join(' + ')+(words.length===1&&words[0]===1?' letter':' letters')+'.'}
 function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm(raw))return;
   const last=l.ans[l.ans.length-1];let why='';
   if(idx<0)why='"'+raw.trim()+'" is not on the list for this lock.';
   else if(l.ans.includes(idx))why='You already used '+L.names[idx]+'.';
   else if(l.ans.length&&idx<last)why=L.names[idx]+' is more common than '+L.names[last]+'.';
   clearInterval(tick);
-  if(why){l.msg=why;if(!l.ans.length){l.status='miss';l.pay=0;S.phase='resolved'}
-    else if(S.scored&&keysHeld()>0&&!S.keyUsed)S.phase='alarm';
+  if(why){l.msg=why;if(!l.ans.length)missed(l);
+    else if(canUse('key'))S.phase='alarm';
     else{l.status='alarm';l.pay=earned(l)/2;S.phase='resolved'}
     render();$('card').classList.add('shake');setTimeout(()=>$('card').classList.remove('shake'),600);return}
   l.ans.push(idx);S.spin++;
   if(l.ans.length===3){l.status='won';l.pay=earned(l);l.msg='Three turns. The lock is wide open.';S.phase='resolved'}else S.phase='decide';
   render()}
 function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
-function useKey(yes){const l=S.locks[S.i];if(yes){const s=store.get();s.keys=Math.max(0,(s.keys||0)-1);store.set(s);S.keyUsed=true;l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
+function useKey(yes){const l=S.locks[S.i];if(yes){spend('key');l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
   else{l.status='alarm';l.pay=earned(l)/2}S.phase='resolved';render()}
 function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored){const s=store.get();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;store.set(s)}S.counted=true}render()}}
-function shareText(){const sym={won:['','①','②','③'],key:'🗝️',alarm:'🚨',miss:'✖️'};
-  return'CrackR day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')')+'\n'+money(total())+' of '+money(MAXLOOT)+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')}
+function shareText(){const sym={won:['','①','②','③'],key:'🗝️',alarm:'🚨',miss:'✖️'},
+  tools=[['key','🗝️'],['pick','🪛'],['scope','🩺'],['watch','⏱️']].filter(t=>S.used[t[0]]).map(t=>t[1]).join(' ');
+  return'CrackR day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')')+'\n'+money(total())+' of '+money(MAXLOOT)+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')+(tools?'\nTools: '+tools:'')}
 
 function arc(a0,a1,r){const p=a=>{const t=a*Math.PI/180;return(100+r*Math.sin(t)).toFixed(1)+' '+(100-r*Math.cos(t)).toFixed(1)};return'M'+p(a0)+'A'+r+' '+r+' 0 0 1 '+p(a1)}
-function dial(l){const L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
+function dial(l){const D=DIALS[dialNow()],L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
   let arcs='';for(let t=0;t<5;t++)arcs+='<path d="'+arc(-135+t*54+2,-135+(t+1)*54-2,80)+'" stroke="'+TCOL[t]+'" stroke-width="13" fill="none" stroke-linecap="round"/>';
   let spokes='';for(let k=0;k<3;k++)spokes+='<rect x="96" y="52" width="8" height="96" rx="4" fill="var(--ink)" transform="rotate('+k*60+' 100 100)"/>';
   return'<div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="Rarity dial. '+(l.ans.length?'Bar to beat: '+L.names[last]:'No answer yet')+'">'
-  +'<circle cx="100" cy="100" r="95" fill="var(--steel)" stroke="var(--ink)" stroke-width="6"/><circle cx="100" cy="100" r="66" fill="var(--night-2)" stroke="var(--ink)" stroke-width="5"/>'+arcs
-  +'<g id="knob" style="transform:rotate('+S.spin*150+'deg)">'+spokes+'<circle cx="100" cy="100" r="24" fill="var(--loot)" stroke="var(--ink)" stroke-width="5"/></g>'
+  +'<circle cx="100" cy="100" r="95" fill="'+D.ring+'" stroke="var(--ink)" stroke-width="6"/><circle cx="100" cy="100" r="66" fill="'+D.face+'" stroke="var(--ink)" stroke-width="5"/>'+arcs
+  +'<g id="knob" style="transform:rotate('+S.spin*150+'deg)">'+spokes+'<circle cx="100" cy="100" r="24" fill="'+D.knob+'" stroke="var(--ink)" stroke-width="5"/></g>'
   +'<g id="needle" style="transform:rotate('+ang+'deg)"'+(l.ans.length?'':' opacity=".35"')+'><path d="M100 6 L109 30 L91 30 Z" fill="var(--alarm)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/></g></svg></div>'}
 function ladder(l){const L=LOCKS[S.i];let h='';for(let k=0;k<3;k++){const i=l.ans[k];
   h+=i===undefined?'<li class="empty">Turn '+(k+1)+', pays '+MULT[k+1]+'x</li>':'<li><span>'+esc(L.names[i])+'</span><span class="chip t'+L.tier(i)+'">'+TIERS[L.tier(i)].n+'</span></li>'}
@@ -182,7 +229,7 @@ function render(){
   $('total').textContent=money(total());
   $('tag').textContent=S.phase==='intro'?'Day '+(dayNo()+1):'Vault '+(S.v+1)+(S.scored?", today's heist":', practice');
   $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&S.phase!=='intro'&&S.phase!=='end'?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
-  const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=keysHeld();let h='';
+  const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=held('key');let h='';
   if(S.phase==='intro'){
     const tv=todayVault(),done=playedToday();let pick='';
     for(let k=0;k<SETS.length;k++)pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
@@ -192,7 +239,7 @@ function render(){
     +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
     +'<li>So start common on purpose, then climb.</li></ol>'
     +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')
-    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use keys. The star marks today\'s vault.</p></div>'+shop();
+    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools. The star marks today\'s vault.</p></div>'+shop();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
     h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was a practice run on vault '+(S.v+1)+', so nothing went into your bank.')+'</p>'
@@ -202,6 +249,9 @@ function render(){
     h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap">'+dial(l)+ladder(l)+'</div>';
     if(S.phase==='answer'){
       h+='<div class="timer"><i></i></div><form id="f" autocomplete="off"><input type="text" id="answer" aria-label="Your answer" placeholder="'+(l.ans.length?'Something rarer than '+esc(L.names[l.ans[l.ans.length-1]]):'Type an answer')+'" autocapitalize="words" spellcheck="false"><button>Turn</button></form>';
+      const hint=hintText(L,l),scope=canUse('scope')&&hintFor(L,l)>=0,watch=canUse('watch');
+      if(hint)h+='<p class="hint">'+esc(hint)+'</p>';
+      if(scope||watch)h+='<div class="row">'+(scope?'<button class="plain tool" type="button" id="b-scope">Stethoscope</button>':'')+(watch?'<button class="plain tool" type="button" id="b-watch">Stopwatch, +'+WATCH_SECS+'s</button>':'')+'</div>';
     }else if(S.phase==='decide'){
       const i=l.ans[l.ans.length-1];
       h+='<p class="verdict good">'+esc(L.names[i])+' is '+TIERS[L.tier(i)].n+'. This lock holds '+money(earned(l))+'.</p>'
@@ -210,6 +260,9 @@ function render(){
     }else if(S.phase==='alarm'){
       h+='<p class="verdict bad">Alarm! '+esc(l.msg)+'</p><p class="note">You have '+keys+' skeleton key'+(keys===1?'':'s')+'. Use one to keep the full '+money(earned(l))+', or keep the key and take '+money(earned(l)/2)+'.</p>'
       +'<div class="row"><button id="b-key">Use a skeleton key</button><button class="plain" id="b-nokey">Keep the key</button></div>';
+    }else if(S.phase==='jam'){
+      h+='<p class="verdict bad">Jammed! '+esc(l.msg)+'</p><p class="note">Use a lock pick to try this lock again with a fresh '+SECS+' seconds, or keep it and leave with nothing from this lock. You hold '+held('pick')+'.</p>'
+      +'<div class="row"><button id="b-pick">Use a lock pick</button><button class="plain" id="b-nopick">Keep the pick</button></div>';
     }else{
       const bad=l.status==='alarm'||l.status==='miss';
       h+='<p class="verdict '+(bad?'bad':'good')+'">'+(l.status==='alarm'?'Alarm! ':'')+esc(l.msg)+'</p><p>This lock paid <b>'+money(l.pay)+'</b>.'+(l.status==='alarm'?' That is half of what it held.':'')+'</p>'
@@ -220,13 +273,14 @@ function render(){
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
   on('b-start',()=>startHeist(todayVault()));on('b-home',home);
   c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>startHeist(+b.dataset.v));
-  on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-buy',buyKey);
+  on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-pick',()=>usePick(true));on('b-nopick',()=>usePick(false));on('b-scope',useScope);on('b-watch',useWatch);
+  c.querySelectorAll('[data-tool],[data-dial]').forEach(b=>b.onclick=shopClick);
   on('b-copy',()=>{const b=$('b-copy');navigator.clipboard.writeText(shareText()).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')});
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
   else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
 }
-function start(d){S=d&&d.phase&&Array.isArray(d.locks)&&d.locks.length===7&&SETS[d.v]?d:fresh();setLocks();render();
-  if(S.phase==='answer'){if(S.deadline<Date.now()+3000)S.deadline=Date.now()+SECS*1000;runTimer()}}
+function start(d){S=d&&d.phase&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();render();
+  if(S.phase==='answer'){if(S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}}
 if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
 </script>
 </body>
