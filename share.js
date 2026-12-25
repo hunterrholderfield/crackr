@@ -12,19 +12,19 @@ const TITLES=[[1400000,'Perfect Heist'],[1150000,'Phantom'],[900000,'Mastermind'
 const titleFor=loot=>TITLES.find(t=>loot>=t[0])[1];
 const TOOL_ICON={key:'🗝️',pick:'🪛',scope:'🩺',watch:'⏱️'};
 
-// What gets shared: {day, scored, v, run, tools, streak}. The day's scored heist is kept in the save as
+// What gets shared: {day, scored, pack, v, run, tools, streak}. The day's scored heist is kept in the save as
 // "day|run|tools" so it can still be shared after leaving the end screen.
 const usedTools=()=>Object.keys(TOOL_ICON).filter(id=>S.used[id]);
 const packRun=()=>[S.day,runNow(),usedTools().join()].join('|');
 function savedRun(){const s=store.get();if(typeof s.lastRun!=='string'||!playedToday())return null;
   const[day,run,tools]=s.lastRun.split('|');if(+day!==s.lastDay)return null;
   return{day:+day,scored:true,v:+day%SETS.length,run,tools:tools?tools.split(','):[],streak:streakLen(s)}}
-const shownRun=()=>S.phase==='end'?{day:S.day,scored:S.scored,v:S.v,run:runNow(),tools:usedTools(),streak:S.scored?streakNow(store.get(),S.day):0}:savedRun();
+const shownRun=()=>S.phase==='end'?{day:S.day,scored:S.scored,pack:S.pack?vaultName():'',v:S.v,run:runNow(),tools:usedTools(),streak:S.scored?streakNow(store.get(),S.day):0}:savedRun();
 
 const TIER_ICON=['🔘','🟤','⚪','🟡','💎'],TURN_ICON=['','1️⃣','2️⃣','3️⃣'];
 const tierRow=run=>parseRun(run).map(l=>l.end==='m'?'❌':TIER_ICON[l.best]).join('');
 const turnRow=run=>parseRun(run).map(l=>l.end==='m'?'➖':l.end==='a'?'🚨':l.end==='k'?'🗝️':TURN_ICON[l.tiers.length]).join('');
-const runName=r=>r.scored?'day '+(r.day+1):'practice, vault '+(r.v+1);
+const runName=r=>r.pack||(r.scored?'day '+(r.day+1):'practice, vault '+(r.v+1));
 function shareText(r=shownRun()){const loot=runLoot(r.run);
   return'CrackR '+runName(r)+'\n💰 '+money(loot)+', '+titleFor(loot)+(r.streak>1?'\n🔥 '+r.streak+' day streak':'')
     +'\n'+tierRow(r.run)+'\n'+turnRow(r.run)+(r.tools.length?'\nTools: '+r.tools.map(t=>TOOL_ICON[t]).join(' '):'')+'\nhttps://crackr.io'}

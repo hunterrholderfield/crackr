@@ -8,11 +8,13 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
 - `polish.js` and `polish.css` hold the sound effects, animations and the how-to-play screen. `polish()` runs after every redraw and works out what just happened. Sounds are generated in the browser, so there are no audio files.
+- `store.js` is the vault pack store: extra vaults sold for real money.
 - `share.js` makes the shareable result: the text and the picture.
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
 - `og.png` is the preview shown when someone posts a crackr.io link.
-- `supabase/migrations/` holds the database behind accounts, the board and friends. The game can only reach it through the `crackr_` functions.
+- `supabase/migrations/` holds the database behind accounts, the board, friends and the pack store. The game can only reach it through the `crackr_` functions.
+- `supabase/functions/stripe-webhook/` is where Stripe reports payments and refunds.
 
 ## Run it
 
@@ -52,3 +54,20 @@ This stops made-up totals, not every cheat: the answer lists are public in `vaul
 A player can send an invite link (`?friend=…`). Accepting it makes both players friends, and saves an account for anyone who has none. The game then shows each friend's loot for the day and the running count of days won.
 
 Results shared with friends live in `crackr.results`, apart from the public board, so having friends never posts a heist publicly. The server works out the loot from the run, as it does for the board, and only sends friends' answers once the player's own heist for that day is in. Friends appear under the same two-word aliases as the board. A player can type their own name for a friend, which only they see. Links can be replaced, friends can be removed, and the limit is 50 friends.
+
+## Vault pack store
+
+Packs are sold through Stripe payment links and belong to a safe-code account. The store stays hidden until a product is active, so the game runs the same with or without it.
+
+This repository is public, so **never commit the vaults in a paid pack**. They live only in `crackr.products` in the database, in the same shape as `VAULTS`, and the server sends them only to accounts that own the pack.
+
+How a purchase works: the game asks the server for a payment address, which carries an order number and never the safe code. Stripe takes the payment, then calls `stripe-webhook`, which checks the call is genuine and records it. That unlocks the pack. A full refund locks it again.
+
+To open the store:
+
+1. Run `20261225233000_vault_pack_store.sql` on the Supabase project.
+2. In Stripe, make a product and a payment link for each pack. After payment, redirect to `https://crackr.io/?paid`.
+3. Deploy the `stripe-webhook` function with JWT verification off. In Stripe, add a webhook to its address for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`, and save its signing secret in Supabase as `STRIPE_WEBHOOK_SECRET`.
+4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in Stripe's test mode first.
+
+If a player loses their safe code, find their payment in Stripe, take its client reference ID, and move the order to their new code: `update crackr.orders set code_hash = crackr.hash_code('NEW-CODE') where ref = 'the-reference-id';`
