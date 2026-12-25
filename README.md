@@ -7,7 +7,10 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
-- `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
+- `share.js` makes the shareable result: the text and the picture.
+- `board.js` holds the daily top heists board and the word lists for player aliases.
+- `og.png` is the preview shown when someone posts a crackr.io link.
+- `supabase/migrations/` holds the database behind accounts and the board. The game can only reach it through the `crackr_` functions.
 
 ## Run it
 
@@ -30,4 +33,10 @@ Bank balance, items and streak are stored in the player's browser. A streak coun
 
 A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
 
-The server trusts the save the game sends. That is fine for solo play, but scores must be checked on the server before they are used for leaderboards or play between friends.
+The server trusts the save the game sends, so a player can edit their own bank. The board does not use the save.
+
+## Top heists board
+
+After the scored heist a player can post it under an alias picked from fixed word lists, so there is no typed text to moderate. The game sends what happened at each lock, never a total. The server rejects runs the rules do not allow, works out the loot itself, takes only the current day, and keeps one heist per player per day.
+
+This stops made-up totals, not every cheat: the answer lists are public in `vaults.js`, and clearing the browser gives a new identity. To take an entry down, delete its row from `crackr.heists`.
