@@ -5,10 +5,14 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 ## Files
 
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
-- `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
+- `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
 - `polish.js` and `polish.css` hold the sound effects, animations and the how-to-play screen. `polish()` runs after every redraw and works out what just happened. Sounds are generated in the browser, so there are no audio files.
-- `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
+- `share.js` makes the shareable result: the text and the picture.
+- `board.js` holds the daily top heists board and the word lists for player aliases.
+- `friends.js` holds invite links and the friends panel.
+- `og.png` is the preview shown when someone posts a crackr.io link.
+- `supabase/migrations/` holds the database behind accounts, the board and friends. The game can only reach it through the `crackr_` functions.
 
 ## Run it
 
@@ -17,6 +21,10 @@ Serve the folder with any static file server, for example `python3 -m http.serve
 ## How scoring works
 
 Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
+
+Small typos are forgiven, with two limits: an answer that exactly names something else in the game is never read as a typo (Australia is not a misspelt Austria), and numbers must match. If a common misspelling is also a real name, add it as an alias in `vaults.js`, as with Columbia for Colombia.
+
+A vault opens for practice once its day has passed, or once the player has finished it as today's heist.
 
 ## Item shop
 
@@ -31,4 +39,16 @@ Bank balance, items and streak are stored in the player's browser. A streak coun
 
 A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
 
-The server trusts the save the game sends. That is fine for solo play, but scores must be checked on the server before they are used for leaderboards or play between friends.
+The server trusts the save the game sends, so a player can edit their own bank. The board does not use the save.
+
+## Top heists board
+
+After the scored heist a player can post it under an alias picked from fixed word lists, so there is no typed text to moderate. The game sends what happened at each lock, never a total. The server rejects runs the rules do not allow, works out the loot itself, takes only the current day, and keeps one heist per player per day.
+
+This stops made-up totals, not every cheat: the answer lists are public in `vaults.js`, and clearing the browser gives a new identity. To take an entry down, delete its row from `crackr.heists`.
+
+## Friends
+
+A player can send an invite link (`?friend=…`). Accepting it makes both players friends, and saves an account for anyone who has none. The game then shows each friend's loot for the day and the running count of days won.
+
+Results shared with friends live in `crackr.results`, apart from the public board, so having friends never posts a heist publicly. The server works out the loot from the run, as it does for the board, and only sends friends' answers once the player's own heist for that day is in. Friends appear under the same two-word aliases as the board. A player can type their own name for a friend, which only they see. Links can be replaced, friends can be removed, and the limit is 50 friends.
