@@ -108,12 +108,12 @@ function accountPanel(){
   if(!accountsOn())return'';
   const L=link.get(),off=acct.busy?' disabled':'',note=acct.msg?'<p class="note" role="status">'+(acct.bad?'⚠️ ':'')+esc(acct.msg)+'</p>':'';
   let h='<div class="shop"><p class="eyebrow">Your account</p>';
-  if(L)h+='<p>Safe code <b class="code">'+esc(L.code)+'</b></p><p class="note">Enter this code on another device to share your bank, keys and streak. Keep it private: anyone with it can use your account, and a lost code cannot be recovered.</p>'
+  if(L)h+='<p>Safe code <b class="code">'+esc(L.code)+'</b></p><p class="note">Enter this code on another device to share your bank, items and streak. Keep it private: anyone with it can use your account, and a lost code cannot be recovered.</p>'
     +'<div class="row"><button class="plain" id="b-codecopy">Copy code</button><button class="plain" id="b-signout"'+off+'>Sign out</button></div>';
   else if(acct.confirm){const m=store.get(),t=acct.confirm.save;
     h+='<p>This browser has '+money(m.bank||0)+' from '+(m.heists||0)+' heist'+(m.heists===1?'':'s')+'. The account has '+money(t.bank||0)+' from '+(t.heists||0)+'. Signing in replaces what is in this browser.</p>'
     +'<div class="row"><button id="b-replace">Replace and sign in</button><button class="plain" id="b-cancel">Cancel</button></div>'}
-  else h+='<p class="note">Keep your bank, keys and streak on every device. No email needed.</p><button id="b-create"'+off+'>Save my progress</button>'
+  else h+='<p class="note">Keep your bank, items and streak on every device. No email needed.</p><button id="b-create"'+off+'>Save my progress</button>'
     +'<form id="codeform" autocomplete="off"><input type="text" id="code" aria-label="Safe code" placeholder="Have a code? Enter it" autocapitalize="characters" spellcheck="false"><button class="plain"'+off+'>Sign in</button></form>';
   return h+note+'</div>'}
 function wireAccount(){const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};

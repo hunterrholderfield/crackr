@@ -17,9 +17,16 @@ Serve the folder with any static file server, for example `python3 -m http.serve
 
 Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
 
+## Item shop
+
+Loot from scored heists fills a bank that the shop spends. The shop opens after the first heist. Items live in `TOOLS` and `DIALS` in `index.html`, with their prices.
+
+- Tools are used up, one of each per heist, and never work in practice: skeleton key (cancels an alarm), lock pick (retry a first-turn miss), stethoscope (first letter and length of a rarer answer), stopwatch (15 more seconds).
+- Dial styles are bought once and only change the look of the dial.
+
 ## Progress, streaks and accounts
 
-Bank balance, keys and streak are stored in the player's browser. A streak counts scored daily heists finished on consecutive days.
+Bank balance, items and streak are stored in the player's browser. A streak counts scored daily heists finished on consecutive days.
 
 A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
 
