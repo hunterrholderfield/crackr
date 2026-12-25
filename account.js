@@ -1,8 +1,8 @@
 // CrackR streaks and saved accounts.
 // The game keeps its save in this browser (see `store` in index.html). With an account, the same save is
 // also kept on the server under a private safe code, and every device using that code shares it.
-// Leave the url empty to run without accounts: the account panel is hidden and nothing is sent anywhere.
-const ACCOUNT_API={url:'',key:''};
+// The key is a publishable one, meant to be public. Leave the url empty to run without accounts: the account panel is hidden and nothing is sent anywhere.
+const ACCOUNT_API={url:'https://kvzrjplwzexesndgwoow.supabase.co',key:'sb_publishable_j6FPvkbksrZL0fSLWNJIRA_ny8BUeWk'};
 
 /* ---- Streaks: finished daily heists on consecutive days ---- */
 const streakLen=s=>s.lastDay===undefined?0:(s.streak||1);

@@ -6,7 +6,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
-- `account.js` holds streaks and saved accounts. Accounts stay hidden until `ACCOUNT_API` at the top of the file has a Supabase project URL and publishable key.
+- `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
 - `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
 
 ## Run it
