@@ -7,7 +7,9 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
-- `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
+- `store.js` is the vault pack store: extra vaults sold for real money.
+- `supabase/migrations/` holds the database behind accounts and the pack store, and the functions the game calls.
+- `supabase/functions/stripe-webhook/` is where Stripe reports payments and refunds.
 
 ## Run it
 
@@ -31,3 +33,20 @@ Bank balance, items and streak are stored in the player's browser. A streak coun
 A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
 
 The server trusts the save the game sends. That is fine for solo play, but scores must be checked on the server before they are used for leaderboards or play between friends.
+
+## Vault pack store
+
+Packs are sold through Stripe payment links and belong to a safe-code account. The store stays hidden until a product is active, so the game runs the same with or without it.
+
+This repository is public, so **never commit the vaults in a paid pack**. They live only in `crackr.products` in the database, in the same shape as `VAULTS`, and the server sends them only to accounts that own the pack.
+
+How a purchase works: the game asks the server for a payment address, which carries an order number and never the safe code. Stripe takes the payment, then calls `stripe-webhook`, which checks the call is genuine and records it. That unlocks the pack. A full refund locks it again.
+
+To open the store:
+
+1. Run `20261225230000_vault_pack_store.sql` on the Supabase project.
+2. In Stripe, make a product and a payment link for each pack. After payment, redirect to `https://crackr.io/?paid`.
+3. Deploy the `stripe-webhook` function with JWT verification off. In Stripe, add a webhook to its address for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`, and save its signing secret in Supabase as `STRIPE_WEBHOOK_SECRET`.
+4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in Stripe's test mode first.
+
+If a player loses their safe code, find their payment in Stripe, take its client reference ID, and move the order to their new code: `update crackr.orders set code_hash = crackr.hash_code('NEW-CODE') where ref = 'the-reference-id';`
