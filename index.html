@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrackR prototype</title>
+<meta name="claude:search" content="CrackR is a daily trivia game played as a cartoon vault heist. You crack seven locks by typing answers to open prompts, and rarer answers pay more loot. After each answer you bank the loot or turn the lock again with a rarer answer, and a bad answer trips the alarm. A rare-answer trivia game in the style of Krillion or Pointless.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: one narrow column, like a phone game. The safe dial is the one loud thing; all else is flat paper cards on a night sky. */
+  --night:#1b1e4b; --night-2:#262a66; --ink:#0d0f2b; --paper:#fff4d6; --paper-2:#f3e3b5;
+  --loot:#ffc93c; --alarm:#ff5a4e; --go:#3ddc97; --steel:#8f9bd1;
+  --tin:#9aa3b5; --copper:#e08a4f; --silver:#dfe7f1; --gold:#ffc93c; --diamond:#6fe3ff;
+  --display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --body:"Fredoka","Trebuchet MS","Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.4;
+  background-image:radial-gradient(circle at 20% 10%,var(--night-2) 0 18%,transparent 19%),radial-gradient(circle at 85% 80%,var(--night-2) 0 24%,transparent 25%)}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mark{font-family:var(--display);font-size:44px;line-height:.9;letter-spacing:.5px;color:var(--loot);text-shadow:3px 3px 0 var(--ink);margin:0}
+.mark span{color:var(--alarm)}
+.tag{font-size:13px;font-weight:500;color:var(--steel);margin:4px 0 0}
+.loot{text-align:right}
+.loot b{display:block;font-family:var(--display);font-size:28px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--paper)}
+.loot small{font-size:13px;color:var(--steel)}
+.pips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.pips li{height:34px;border:3px solid var(--ink);border-radius:10px;background:var(--night-2);display:grid;place-items:center;font-family:var(--display);font-size:15px;color:var(--steel)}
+.pips li.now{background:var(--paper);color:var(--ink);transform:translateY(-3px);box-shadow:0 3px 0 var(--ink)}
+.pips li.won{background:var(--go);color:var(--ink)}
+.pips li.key{background:var(--loot);color:var(--ink)}
+.pips li.alarm{background:var(--alarm);color:var(--ink)}
+.pips li.miss{background:var(--tin);color:var(--ink)}
+.card{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:18px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;margin:0;color:#5a5f8f}
+h2{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+.dialwrap{display:flex;align-items:center;gap:14px}
+.dial{width:150px;flex:none}
+.dial svg{display:block;width:100%;height:auto}
+#knob{transform-origin:100px 100px;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+#needle{transform-origin:100px 100px;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.ladder{flex:1;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ladder li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:3px solid var(--ink);border-radius:10px;padding:5px 8px;background:#fff;font-weight:500;overflow-wrap:anywhere}
+.ladder li.empty{border-style:dashed;background:transparent;color:#8a8463;font-weight:400}
+.chip{flex:none;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;border:2px solid var(--ink);border-radius:999px;padding:1px 8px}
+.t0{background:var(--tin)}.t1{background:var(--copper)}.t2{background:var(--silver)}.t3{background:var(--gold)}.t4{background:var(--diamond)}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;font:inherit;font-size:19px;font-weight:500;padding:10px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+button{font-family:var(--display);font-size:19px;letter-spacing:.4px;border:3px solid var(--ink);border-radius:12px;padding:10px 16px;background:var(--loot);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.go{background:var(--go)}button.risk{background:var(--alarm)}button.plain{background:#fff}
+input:focus-visible,button:focus-visible{outline:3px solid var(--diamond);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1 1 160px}
+.timer{height:12px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--go);width:100%}
+.timer.low i{background:var(--alarm)}
+.note{font-size:15px;color:#4a4a63}
+.verdict{font-family:var(--display);font-size:24px;line-height:1.1}
+.verdict.bad{color:#c22b20}.verdict.good{color:#0c7a4c}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:5px 4px;border-bottom:2px solid var(--paper-2);vertical-align:top}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shop{border-top:3px dashed var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px}
+button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:not-allowed}
+.vrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.vrow button{padding:8px 0;font-size:17px}
+.share{white-space:pre-wrap;font-family:var(--body);background:#fff;border:3px dashed var(--ink);border-radius:12px;padding:10px;margin:0;font-size:16px}
+.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@media (max-width:400px){.dial{width:112px}h2{font-size:25px}.mark{font-size:36px}}
+@media (prefers-reduced-motion:reduce){#knob,#needle{transition:none}.shake{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1 class="mark">Crack<span>R</span></h1><p class="tag" id="tag">Day 1</p></div>
+    <div class="loot"><small>Loot so far</small><b id="total">$0</b></div>
+  </header>
+  <ol class="pips" id="pips" aria-label="Locks"></ol>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<script src="vaults.js"></script>
+<script>
+const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
+const TCOL=['var(--tin)','var(--copper)','var(--silver)','var(--gold)','var(--diamond)'];
+const MULT=[0,1,1.5,2], SECS=25, MAXLOOT=1400000;
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a) /,'');
+function build(l){const names=[],keys=new Map(),cities={};
+  const add=(x,i)=>{const k=norm(x);if(k&&!keys.has(k))keys.set(k,i)};
+  if(l.team)l.a.forEach(t=>{const c=t.split('|')[0].split('/')[0];cities[c]=(cities[c]||0)+1});
+  l.a.forEach((t,i)=>{const p=t.split('|');
+    if(l.team){const[c,n]=p[0].split('/');p[0]=(c?c+' ':'')+n;add(n,i);if(c&&cities[c]===1)add(c,i)}
+    names.push(p[0]);p.forEach(x=>add(x,i))});
+  const n=names.length;return{q:l.q,names,keys,n,r:i=>i/(n-1)*100,tier:i=>Math.min(4,Math.floor(i*5/n))}}
+const SETS=VAULTS.map(v=>v.map(build));let LOCKS=SETS[0];
+// A new vault each local day, cycling through the seven. The first finished run of the day's vault is the scored heist.
+const LAUNCH=new Date(2026,11,25);
+const dayNo=()=>{const d=new Date();return Math.max(0,Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-LAUNCH)/864e5))};
+const todayVault=()=>dayNo()%SETS.length;
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function match(L,raw){const k=norm(raw);if(!k)return-1;if(L.keys.has(k))return L.keys.get(k);
+  if(k.length<5)return-1;const lim=k.length>8?2:1;let best=9,hit=new Set();
+  for(const[key,i]of L.keys){if(key.length<5)continue;const d=lev(k,key);if(d<best){best=d;hit=new Set([i])}else if(d===best)hit.add(i)}
+  return best<=lim&&hit.size===1?[...hit][0]:-1}
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+
+// Loot from finished heists goes into a bank kept in this browser. The item shop spends it.
+const store={get(){try{return JSON.parse(localStorage.getItem('crackr.v1'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('crackr.v1',JSON.stringify(v))}catch(e){}}};
+const KEY_PRICE=750000, KEY_MAX=3;
+const playedToday=()=>store.get().lastDay===dayNo();
+const keysHeld=()=>store.get().keys||0, bankBal=()=>store.get().bank||0;
+function buyKey(){const s=store.get();if((s.bank||0)>=KEY_PRICE&&(s.keys||0)<KEY_MAX&&(s.heists||0)>0){s.bank-=KEY_PRICE;s.keys=(s.keys||0)+1;store.set(s)}render()}
+function shop(){const s=store.get(),held=s.keys||0,bal=s.bank||0,open=(s.heists||0)>0;
+  const why=!open?'The shop opens after your first heist.':held>=KEY_MAX?'You can hold '+KEY_MAX+' keys at most.':bal<KEY_PRICE?'You need '+money(KEY_PRICE-bal)+' more.':'';
+  return'<div class="shop"><p class="eyebrow">Item shop</p><p>Bank balance <b>'+money(bal)+'</b></p>'
+  +'<div class="item"><div><b>Skeleton key</b>, '+money(KEY_PRICE)+'<br><span class="note">Cancels one alarm. One per heist. You hold '+held+'.</span></div>'
+  +'<button id="b-buy"'+(why?' disabled':'')+'>Buy</button></div>'+(why?'<p class="note">'+why+'</p>':'')+'<p class="note">More items are on the way.</p></div>'}
+
+let S, tick=null;
+const fresh=(v=todayVault(),scored=false)=>({phase:'intro',v,scored,day:dayNo(),i:0,locks:SETS[v].map(()=>({ans:[],status:'',pay:0,msg:''})),keyUsed:false,deadline:0,counted:false,spin:0});
+// Each run shuffles the order of the vault's seven questions.
+const ident=()=>SETS[0].map((_,k)=>k);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setLocks(){if(!Array.isArray(S.order)||S.order.length!==7)S.order=ident();LOCKS=S.order.map(k=>SETS[S.v][k])}
+function startHeist(v){S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
+function home(){clearInterval(tick);S=fresh();setLocks();render()}
+const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
+const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
+
+function startTimer(){S.deadline=Date.now()+SECS*1000;runTimer()}
+function runTimer(){clearInterval(tick);tick=setInterval(()=>{const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
+  if(bar){bar.style.width=Math.max(0,left/(SECS*10))+'%';bar.parentNode.classList.toggle('low',left<7000)}
+  if(left<=0){clearInterval(tick);timeout()}},100)}
+function beginLock(){S.phase='answer';render();startTimer()}
+function timeout(){const l=S.locks[S.i];if(!l.ans.length){l.status='miss';l.pay=0;l.msg='Time ran out before your first answer.'}
+  else{l.status='won';l.pay=earned(l);l.msg='Time ran out, so you banked what you had.'}S.phase='resolved';render()}
+function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm(raw))return;
+  const last=l.ans[l.ans.length-1];let why='';
+  if(idx<0)why='"'+raw.trim()+'" is not on the list for this lock.';
+  else if(l.ans.includes(idx))why='You already used '+L.names[idx]+'.';
+  else if(l.ans.length&&idx<last)why=L.names[idx]+' is more common than '+L.names[last]+'.';
+  clearInterval(tick);
+  if(why){l.msg=why;if(!l.ans.length){l.status='miss';l.pay=0;S.phase='resolved'}
+    else if(S.scored&&keysHeld()>0&&!S.keyUsed)S.phase='alarm';
+    else{l.status='alarm';l.pay=earned(l)/2;S.phase='resolved'}
+    render();$('card').classList.add('shake');setTimeout(()=>$('card').classList.remove('shake'),600);return}
+  l.ans.push(idx);S.spin++;
+  if(l.ans.length===3){l.status='won';l.pay=earned(l);l.msg='Three turns. The lock is wide open.';S.phase='resolved'}else S.phase='decide';
+  render()}
+function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
+function useKey(yes){const l=S.locks[S.i];if(yes){const s=store.get();s.keys=Math.max(0,(s.keys||0)-1);store.set(s);S.keyUsed=true;l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
+  else{l.status='alarm';l.pay=earned(l)/2}S.phase='resolved';render()}
+function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored){const s=store.get();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;store.set(s)}S.counted=true}render()}}
+function shareText(){const sym={won:['','①','②','③'],key:'🗝️',alarm:'🚨',miss:'✖️'};
+  return'CrackR day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')')+'\n'+money(total())+' of '+money(MAXLOOT)+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')}
+
+function arc(a0,a1,r){const p=a=>{const t=a*Math.PI/180;return(100+r*Math.sin(t)).toFixed(1)+' '+(100-r*Math.cos(t)).toFixed(1)};return'M'+p(a0)+'A'+r+' '+r+' 0 0 1 '+p(a1)}
+function dial(l){const L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
+  let arcs='';for(let t=0;t<5;t++)arcs+='<path d="'+arc(-135+t*54+2,-135+(t+1)*54-2,80)+'" stroke="'+TCOL[t]+'" stroke-width="13" fill="none" stroke-linecap="round"/>';
+  let spokes='';for(let k=0;k<3;k++)spokes+='<rect x="96" y="52" width="8" height="96" rx="4" fill="var(--ink)" transform="rotate('+k*60+' 100 100)"/>';
+  return'<div class="dial"><svg viewBox="0 0 200 200" role="img" aria-label="Rarity dial. '+(l.ans.length?'Bar to beat: '+L.names[last]:'No answer yet')+'">'
+  +'<circle cx="100" cy="100" r="95" fill="var(--steel)" stroke="var(--ink)" stroke-width="6"/><circle cx="100" cy="100" r="66" fill="var(--night-2)" stroke="var(--ink)" stroke-width="5"/>'+arcs
+  +'<g id="knob" style="transform:rotate('+S.spin*150+'deg)">'+spokes+'<circle cx="100" cy="100" r="24" fill="var(--loot)" stroke="var(--ink)" stroke-width="5"/></g>'
+  +'<g id="needle" style="transform:rotate('+ang+'deg)"'+(l.ans.length?'':' opacity=".35"')+'><path d="M100 6 L109 30 L91 30 Z" fill="var(--alarm)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/></g></svg></div>'}
+function ladder(l){const L=LOCKS[S.i];let h='';for(let k=0;k<3;k++){const i=l.ans[k];
+  h+=i===undefined?'<li class="empty">Turn '+(k+1)+', pays '+MULT[k+1]+'x</li>':'<li><span>'+esc(L.names[i])+'</span><span class="chip t'+L.tier(i)+'">'+TIERS[L.tier(i)].n+'</span></li>'}
+  return'<ol class="ladder">'+h+'</ol>'}
+
+function render(){
+  window.claude?.hot?.snapshot?.(()=>S);
+  $('total').textContent=money(total());
+  $('tag').textContent=S.phase==='intro'?'Day '+(dayNo()+1):'Vault '+(S.v+1)+(S.scored?", today's heist":', practice');
+  $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&S.phase!=='intro'&&S.phase!=='end'?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
+  const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=keysHeld();let h='';
+  if(S.phase==='intro'){
+    const tv=todayVault(),done=playedToday();let pick='';
+    for(let k=0;k<SETS.length;k++)pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
+    h='<p class="eyebrow">Tonight\'s job, vault '+(tv+1)+'</p><h2>Seven locks. Name what nobody else would.</h2>'
+    +'<ol class="rules"><li>Each lock asks for one answer. You get '+SECS+' seconds. Rarer answers are worth more, from Tin at $10,000 to Diamond at $100,000.</li>'
+    +'<li>After a good answer, bank the loot or turn the lock again. A second turn pays 1.5x and a third pays 2x.</li>'
+    +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
+    +'<li>So start common on purpose, then climb.</li></ol>'
+    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')
+    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use keys. The star marks today\'s vault.</p></div>'+shop();
+  }else if(S.phase==='end'){
+    const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
+    h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was a practice run on vault '+(S.v+1)+', so nothing went into your bank.')+'</p>'
+    +'<pre class="share" id="share">'+esc(shareText())+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-home">Back to the vaults</button></div>'+shop()
+    +'<table><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }else{
+    h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap">'+dial(l)+ladder(l)+'</div>';
+    if(S.phase==='answer'){
+      h+='<div class="timer"><i></i></div><form id="f" autocomplete="off"><input type="text" id="answer" aria-label="Your answer" placeholder="'+(l.ans.length?'Something rarer than '+esc(L.names[l.ans[l.ans.length-1]]):'Type an answer')+'" autocapitalize="words" spellcheck="false"><button>Turn</button></form>';
+    }else if(S.phase==='decide'){
+      const i=l.ans[l.ans.length-1];
+      h+='<p class="verdict good">'+esc(L.names[i])+' is '+TIERS[L.tier(i)].n+'. This lock holds '+money(earned(l))+'.</p>'
+      +'<p class="note">Turn again and a rarer answer pays '+MULT[l.ans.length+1]+'x. A miss leaves you '+money(earned(l)/2)+'.</p>'
+      +'<div class="row"><button class="go" id="b-bank">Bank '+money(earned(l))+'</button><button class="risk" id="b-turn">Turn again</button></div>';
+    }else if(S.phase==='alarm'){
+      h+='<p class="verdict bad">Alarm! '+esc(l.msg)+'</p><p class="note">You have '+keys+' skeleton key'+(keys===1?'':'s')+'. Use one to keep the full '+money(earned(l))+', or keep the key and take '+money(earned(l)/2)+'.</p>'
+      +'<div class="row"><button id="b-key">Use a skeleton key</button><button class="plain" id="b-nokey">Keep the key</button></div>';
+    }else{
+      const bad=l.status==='alarm'||l.status==='miss';
+      h+='<p class="verdict '+(bad?'bad':'good')+'">'+(l.status==='alarm'?'Alarm! ':'')+esc(l.msg)+'</p><p>This lock paid <b>'+money(l.pay)+'</b>.'+(l.status==='alarm'?' That is half of what it held.':'')+'</p>'
+      +'<button class="go" id="b-next">'+(S.i<6?'Next lock':'See the haul')+'</button>';
+    }
+  }
+  c.innerHTML=h;
+  const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
+  on('b-start',()=>startHeist(todayVault()));on('b-home',home);
+  c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>startHeist(+b.dataset.v));
+  on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-buy',buyKey);
+  on('b-copy',()=>{const b=$('b-copy');navigator.clipboard.writeText(shareText()).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')});
+  const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
+  else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
+}
+function start(d){S=d&&d.phase&&Array.isArray(d.locks)&&d.locks.length===7&&SETS[d.v]?d:fresh();setLocks();render();
+  if(S.phase==='answer'){if(S.deadline<Date.now()+3000)S.deadline=Date.now()+SECS*1000;runTimer()}}
+if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
+</script>
+</body>
+</html>
