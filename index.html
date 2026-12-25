@@ -201,7 +201,9 @@ const fresh=(v=todayVault(),scored=false)=>({phase:'intro',v,scored,day:dayNo(),
 const ident=()=>SETS[0].map((_,k)=>k);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function setLocks(){if(!Array.isArray(S.order)||S.order.length!==7)S.order=ident();LOCKS=S.order.map(k=>SETS[S.v][k])}
-function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;const kept=v===todayVault()&&keptRun();if(kept){start(kept,true);return}S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
+function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;
+  const kept=v===todayVault()&&keptRun();if(kept){start(kept,true);return}
+  S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
 function home(){clearInterval(tick);S=fresh();setLocks();render()}
 const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
 const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
