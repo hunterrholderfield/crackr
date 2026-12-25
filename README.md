@@ -7,8 +7,11 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
+- `share.js` makes the shareable result: the text and the picture.
+- `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
-- `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
+- `og.png` is the preview shown when someone posts a crackr.io link.
+- `supabase/migrations/` holds the database behind accounts, the board and friends. The game can only reach it through the `crackr_` functions.
 
 ## Run it
 
@@ -31,8 +34,16 @@ Bank balance, items and streak are stored in the player's browser. A streak coun
 
 A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
 
-The server trusts the save the game sends. That is fine for solo play, but scores must be checked on the server before they are used for leaderboards or play between friends.
+The server trusts the save the game sends, so a player can edit their own bank. The board does not use the save.
+
+## Top heists board
+
+After the scored heist a player can post it under an alias picked from fixed word lists, so there is no typed text to moderate. The game sends what happened at each lock, never a total. The server rejects runs the rules do not allow, works out the loot itself, takes only the current day, and keeps one heist per player per day.
+
+This stops made-up totals, not every cheat: the answer lists are public in `vaults.js`, and clearing the browser gives a new identity. To take an entry down, delete its row from `crackr.heists`.
 
 ## Friends
 
-A player with an account can send an invite link (`?friend=…`). Accepting it makes both players friends, and the game then shows each friend's loot for the day and the running count of days won. Friends' answers are only sent by the server once the player has finished that day's heist. A player can replace their link or remove a friend at any time, and can have up to 50 friends.
+A player can send an invite link (`?friend=…`). Accepting it makes both players friends, and saves an account for anyone who has none. The game then shows each friend's loot for the day and the running count of days won.
+
+Results shared with friends live in `crackr.results`, apart from the public board, so having friends never posts a heist publicly. The server works out the loot from the run, as it does for the board, and only sends friends' answers once the player's own heist for that day is in. Friends appear under the same two-word aliases as the board. A player can type their own name for a friend, which only they see. Links can be replaced, friends can be removed, and the limit is 50 friends.
