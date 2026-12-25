@@ -106,22 +106,29 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
 @media (max-width:400px){.dial{width:112px}h2{font-size:25px}.mark{font-size:36px}}
 @media (prefers-reduced-motion:reduce){#knob,#needle{transition:none}.shake{animation:none}}
 </style>
+<link rel="stylesheet" href="polish.css">
 </head>
 <body>
 <main>
   <header>
     <div><h1 class="mark">Crack<span>R</span></h1><p class="tag" id="tag">Day 1</p></div>
+    <div class="hud">
+      <button type="button" id="b-help" aria-label="How to play" title="How to play">?</button>
+      <button type="button" id="b-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" fill="none" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cross" fill="none" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+    </div>
     <div class="loot"><small>Loot so far</small><b id="total">$0</b></div>
   </header>
   <ol class="pips" id="pips" aria-label="Locks"></ol>
   <section class="card" id="card" aria-live="polite"></section>
 </main>
+<dialog id="help" aria-labelledby="help-title"></dialog>
 <script src="vaults.js"></script>
 <script src="account.js"></script>
 <script src="share.js"></script>
 <script src="board.js"></script>
 <script src="friends.js"></script>
 <script src="store.js"></script>
+<script src="polish.js"></script>
 <script>
 const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
 const TCOL=['var(--tin)','var(--copper)','var(--silver)','var(--gold)','var(--diamond)'];
@@ -180,7 +187,7 @@ function buyTool(id){const s=store.get(),t=TOOLS[id];if((s.bank||0)>=t.price&&he
 function pickDial(id){const s=store.get(),t=DIALS[id];
   if(!ownsDial(s,id)){if((s.bank||0)<t.price||!(s.heists>0))return;s.bank-=t.price;s.dials=[...(s.dials||[]),id]}
   s.dial=id;store.set(s)}
-function shopClick(e){const y=scrollY,k=e.currentTarget.dataset;if(k.tool)buyTool(k.tool);else pickDial(k.dial);render();
+function shopClick(e){const y=scrollY,k=e.currentTarget.dataset,had=store.get().bank;if(k.tool)buyTool(k.tool);else pickDial(k.dial);if(store.get().bank!==had)sound('buy');render();
   scrollTo(0,y);const b=document.querySelector(k.tool?'[data-tool="'+k.tool+'"]':'[data-dial="'+k.dial+'"]');if(b)b.focus({preventScroll:true})}
 function shop(){const s=store.get(),bal=s.bank||0,open=(s.heists||0)>0,now=dialNow();
   const item=(name,note,attr,label,off)=>'<div class="item"><div><b>'+name+'</b><br><span class="note">'+note+'</span></div><button '+attr+(off?' disabled':'')+' aria-label="'+label+' '+name.replace(/<[^>]*>/g,'')+'">'+label+'</button></div>';
@@ -219,6 +226,7 @@ function keptRun(){try{const d=JSON.parse(localStorage.getItem(RUN_KEY));return 
 function startTimer(){S.span=SECS*1000;S.deadline=Date.now()+S.span;keepRun();runTimer()}
 function runTimer(){clearInterval(tick);tick=setInterval(()=>{const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
   if(bar){bar.style.width=Math.max(0,left/S.span*100)+'%';bar.parentNode.classList.toggle('low',left<7000)}
+  clockTick(left);
   if(left<=0){clearInterval(tick);timeout()}},100)}
 function beginLock(){S.phase='answer';render();startTimer()}
 function timeout(){const l=S.locks[S.i];if(!l.ans.length){l.msg='Time ran out before your first answer.';missed(l);render();return}
@@ -321,8 +329,9 @@ function render(){
   wireAccount();wireFriends();wireStore();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
   else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
+  polish();
 }
-function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();render();
+function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();initPolish();render();
   if(S.phase==='answer'){if(!kept&&S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}}
 function boot(d){const kept=d&&d.phase?null:keptRun();start(kept||d,!!kept);initAccount();initFriends();initStore()}
 if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{})}
