@@ -6,6 +6,8 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
+- `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
+- `supabase/migrations/` holds the database behind accounts: one table of saves and the three functions the game calls.
 
 ## Run it
 
@@ -15,6 +17,10 @@ Serve the folder with any static file server, for example `python3 -m http.serve
 
 Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
 
+Small typos are forgiven, with two limits: an answer that exactly names something else in the game is never read as a typo (Australia is not a misspelt Austria), and numbers must match. If a common misspelling is also a real name, add it as an alias in `vaults.js`, as with Columbia for Colombia.
+
+A vault opens for practice once its day has passed, or once the player has finished it as today's heist.
+
 ## Item shop
 
 Loot from scored heists fills a bank that the shop spends. The shop opens after the first heist. Items live in `TOOLS` and `DIALS` in `index.html`, with their prices.
@@ -22,4 +28,10 @@ Loot from scored heists fills a bank that the shop spends. The shop opens after 
 - Tools are used up, one of each per heist, and never work in practice: skeleton key (cancels an alarm), lock pick (retry a first-turn miss), stethoscope (first letter and length of a rarer answer), stopwatch (15 more seconds).
 - Dial styles are bought once and only change the look of the dial.
 
-Progress, bank balance and items are stored in the player's browser.
+## Progress, streaks and accounts
+
+Bank balance, items and streak are stored in the player's browser. A streak counts scored daily heists finished on consecutive days.
+
+A player can save their progress to an account, which gives them a private safe code. Entering the code on another device shares the same progress. Changes made on two devices are merged, and a day's heist only pays once. There is no email or password, so a lost code cannot be recovered.
+
+The server trusts the save the game sends. That is fine for solo play, but scores must be checked on the server before they are used for leaderboards or play between friends.
