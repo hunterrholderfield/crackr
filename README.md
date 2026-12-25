@@ -5,7 +5,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 ## Files
 
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
-- `vaults.js` holds the content: seven vaults of seven prompts, each with an answer list ordered from most common to rarest.
+- `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
 - `store.js` is the vault pack store: extra vaults sold for real money.
 - `supabase/migrations/` holds the database behind accounts and the pack store, and the functions the game calls.
@@ -18,6 +18,10 @@ Serve the folder with any static file server, for example `python3 -m http.serve
 ## How scoring works
 
 Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
+
+Small typos are forgiven, with two limits: an answer that exactly names something else in the game is never read as a typo (Australia is not a misspelt Austria), and numbers must match. If a common misspelling is also a real name, add it as an alias in `vaults.js`, as with Columbia for Colombia.
+
+A vault opens for practice once its day has passed, or once the player has finished it as today's heist.
 
 ## Item shop
 

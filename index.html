@@ -108,15 +108,18 @@ function build(l){const names=[],keys=new Map(),cities={};
     names.push(p[0]);p.forEach(x=>add(x,i))});
   const n=names.length;return{q:l.q,names,keys,n,r:i=>i/(n-1)*100,tier:i=>Math.min(4,Math.floor(i*5/n))}}
 const SETS=VAULTS.map(v=>v.map(build));let LOCKS=SETS[0];
-// A new vault each local day, cycling through the seven. The first finished run of the day's vault is the scored heist.
+// Every answer in the game. Typing one exactly is never treated as a typo of something else.
+const KNOWN=new Set(SETS.flat().flatMap(l=>l.names.map(norm)));
+const digits=s=>s.replace(/\D/g,'');
+// A new vault each local day, cycling through them all. The first finished run of the day's vault is the scored heist.
 const LAUNCH=new Date(2026,11,25);
 const dayNo=()=>{const d=new Date();return Math.max(0,Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-LAUNCH)/864e5))};
 const todayVault=()=>dayNo()%SETS.length;
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];
   for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
 function match(L,raw){const k=norm(raw);if(!k)return-1;if(L.keys.has(k))return L.keys.get(k);
-  if(k.length<5)return-1;const lim=k.length>8?2:1;let best=9,hit=new Set();
-  for(const[key,i]of L.keys){if(key.length<5)continue;const d=lev(k,key);if(d<best){best=d;hit=new Set([i])}else if(d===best)hit.add(i)}
+  if(k.length<5||KNOWN.has(k))return-1;const lim=k.length>8?2:1;let best=9,hit=new Set();
+  for(const[key,i]of L.keys){if(key.length<5||digits(key)!==digits(k))continue;const d=lev(k,key);if(d<best){best=d;hit=new Set([i])}else if(d===best)hit.add(i)}
   return best<=lim&&hit.size===1?[...hit][0]:-1}
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -165,6 +168,8 @@ function shop(){const s=store.get(),bal=s.bank||0,open=(s.heists||0)>0,now=dialN
   return h+'</div>'}
 
 let S, tick=null;
+// A vault opens for practice after its day, so nobody can see a scored heist's questions early.
+const canPractice=v=>v===todayVault()?playedToday():v<dayNo();
 const fresh=(v=todayVault(),scored=false)=>({phase:'intro',v,scored,day:dayNo(),i:0,locks:SETS[v].map(()=>({ans:[],status:'',pay:0,msg:''})),used:{},deadline:0,counted:false,spin:0});
 // Each run shuffles the order of the vault's seven questions.
 const ident=()=>SETS[0].map((_,k)=>k);
@@ -173,7 +178,7 @@ function setLocks(){if(!Array.isArray(S.order)||S.order.length!==7)S.order=ident
 // A vault from a pack plays like practice: nothing goes into the bank.
 function startPack(id,k){S={...fresh(),v:k,pack:id,packName:packById(id).name,order:shuffle(ident())};setLocks();beginLock()}
 const vaultName=()=>(S.pack?S.packName+', vault ':'Vault ')+(S.v+1);
-function startHeist(v){S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
+function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
 function home(){clearInterval(tick);S=fresh();setLocks();render()}
 const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
 const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
@@ -240,14 +245,14 @@ function render(){
   const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=held('key');let h='';
   if(S.phase==='intro'){
     const tv=todayVault(),done=playedToday();let pick='';
-    for(let k=0;k<SETS.length;k++)pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
+    for(let k=0;k<SETS.length;k++)if(canPractice(k))pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
     h='<p class="eyebrow">Tonight\'s job, vault '+(tv+1)+'</p><h2>Seven locks. Name what nobody else would.</h2>'
     +'<ol class="rules"><li>Each lock asks for one answer. You get '+SECS+' seconds. Rarer answers are worth more, from Tin at $10,000 to Diamond at $100,000.</li>'
     +'<li>After a good answer, bank the loot or turn the lock again. A second turn pays 1.5x and a third pays 2x.</li>'
     +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
     +'<li>So start common on purpose, then climb.</li></ol>'
     +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')+streakPanel(store.get(),dayNo())
-    +'<div class="shop"><p class="eyebrow">Practice a vault</p><div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools. The star marks today\'s vault.</p></div>'+shop()+packPanel()+accountPanel();
+    +'<div class="shop"><p class="eyebrow">Practice a vault</p>'+(pick?'<div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools.'+(done?' The star marks today\'s vault.':'')+' Each vault opens here once its day is over.</p>':'<p class="note">Finish today\'s heist and its vault opens here for practice.</p>')+'</div>'+shop()+packPanel()+accountPanel();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
     h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'

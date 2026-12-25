@@ -25,6 +25,7 @@ const buyPack=id=>packAct(async()=>{
 const openPack=id=>packAct(async()=>{
   const v=packs.vaults[id]||(await rpc('pack',{code:myCode(),product:id}))?.map(x=>x.map(build));
   if(!v){packSay('This account does not have that pack.',true);await loadStore();return}
+  v.flat().forEach(l=>l.names.forEach(n=>KNOWN.add(norm(n))));
   packs.vaults[id]=v;packs.open=id;packSay('')});
 
 // Best haul for each pack vault, kept in this browser.
