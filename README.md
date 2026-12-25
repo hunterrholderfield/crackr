@@ -7,6 +7,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
+- `polish.js` and `polish.css` hold the sound effects, animations and the how-to-play screen. `polish()` runs after every redraw and works out what just happened. Sounds are generated in the browser, so there are no audio files.
 - `share.js` makes the shareable result: the text and the picture.
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.

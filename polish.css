@@ -1,0 +1,48 @@
+/* CrackR sound button, animations and how-to-play screen. Colours and fonts come from index.html. */
+.hud{display:flex;gap:6px;margin-left:auto}
+.hud button{width:40px;height:40px;padding:0;display:grid;place-items:center;font-size:21px;background:var(--night-2);color:var(--paper);border-radius:50%;box-shadow:0 3px 0 var(--ink)}
+.hud button:disabled{opacity:.4;background:var(--night-2);color:var(--paper)}
+.hud svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#b-sound[aria-pressed=false] .waves,#b-sound[aria-pressed=true] .cross{display:none}
+
+/* A new lock slides in like a dealt card. */
+.deal{animation:deal .35s cubic-bezier(.2,1.3,.5,1)}
+@keyframes deal{from{transform:translateX(60px) rotate(2deg);opacity:0}}
+.ladder li.fresh{animation:stamp .4s cubic-bezier(.2,1.6,.5,1) .35s backwards}
+@keyframes stamp{from{transform:scale(1.5) rotate(-4deg);opacity:0}}
+.pips li.pop{animation:pop .45s cubic-bezier(.2,1.6,.5,1)}
+@keyframes pop{40%{transform:scale(1.35)}}
+.timer.low{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scaleY(1.5)}}
+
+/* A cracked lock: the dial is the vault door and swings open on its left edge. */
+.dial{position:relative;perspective:500px}
+.dial .hoard{position:absolute;inset:0}
+.dial .door{position:relative;transform-origin:4% 50%}
+.dial.open .door{transform:rotateY(-68deg);animation:swing .8s cubic-bezier(.4,1.3,.5,1) var(--wait,0s) backwards}
+@keyframes swing{from{transform:rotateY(0)}}
+
+/* The alarm glows twice a second at most, to stay safe for people sensitive to flashing. */
+.fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.fx .siren{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 70px 12px var(--alarm);animation:siren .6s 2}
+@keyframes siren{50%{opacity:.9}}
+.fx .coin{position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--loot);border:3px solid var(--ink);display:grid;place-items:center;font:13px/1 var(--display);color:var(--ink)}
+
+/* How to play */
+#help{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;color:var(--ink);background:var(--paper);border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:18px}
+#help::backdrop{background:rgba(13,15,43,.8)}
+#help[open]{animation:drop .35s cubic-bezier(.2,1.3,.5,1)}
+@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+#help .step{min-height:350px;display:flex;flex-direction:column;gap:12px}
+#help .step:focus{outline:none}
+#help .show{background:var(--night);border:3px solid var(--ink);border-radius:14px;padding:14px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:8px;color:var(--paper)}
+#help .show .ladder{color:var(--ink);flex:none}
+#help .ask{font-family:var(--display);font-size:23px;line-height:1.1}
+#help .typed{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;font-size:19px;font-weight:500}
+#help .pay{font-family:var(--display);font-variant-numeric:tabular-nums}
+#help .wrong{background:var(--alarm);color:var(--ink)}
+#help .dots{display:flex;justify-content:center;gap:8px;margin:12px 0}
+#help .dots i{width:12px;height:12px;border:3px solid var(--ink);border-radius:50%}
+#help .dots i.on{background:var(--alarm)}
+@media (max-width:400px){.dialwrap .ladder li{flex-wrap:wrap}header{gap:8px}.loot b{font-size:23px}.hud button{width:36px;height:36px}#help .step{min-height:370px}}
+@media (prefers-reduced-motion:reduce){.deal,.ladder li.fresh,.pips li.pop,.timer.low,.dial.open .door,#help[open]{animation:none}}
