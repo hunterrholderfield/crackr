@@ -35,14 +35,14 @@ function mergeFields(base,mine,theirs){const out={};
 function mergeSaves(base,mine,theirs){
   // The same day's heist finished on both devices pays once: the one already on the server counts.
   if(mine.lastDay!==undefined&&mine.lastDay===theirs.lastDay&&mine.lastDay!==base.lastDay){
-    mine={...mine,bank:(mine.bank||0)-(mine.lastPay||0),heists:(mine.heists||0)-1,lastPay:theirs.lastPay}}
+    mine={...mine,bank:(mine.bank||0)-(mine.lastPay||0),heists:(mine.heists||0)-1,lastPay:theirs.lastPay,lastRun:theirs.lastRun}}
   const out=mergeFields(base,mine,theirs);
   for(const k of['best','bestStreak'])if(k in out)out[k]=Math.max(mine[k]||0,theirs[k]||0);
   if(mine.lastDay!==undefined&&theirs.lastDay!==undefined){
     // Each streak is a run of days. Join the two runs when they touch or overlap.
     const[early,late]=mine.lastDay<theirs.lastDay?[mine,theirs]:[theirs,mine];
     const first=s=>s.lastDay-streakLen(s)+1;
-    out.lastDay=late.lastDay;out.lastPay=late.lastPay;
+    out.lastDay=late.lastDay;out.lastPay=late.lastPay;out.lastRun=late.lastRun;
     out.streak=late.lastDay-(early.lastDay>=first(late)-1?Math.min(first(early),first(late)):first(late))+1;
     out.bestStreak=Math.max(out.bestStreak||0,out.streak,streakLen(early))}
   return out}

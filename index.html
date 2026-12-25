@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CrackR prototype</title>
+<title>CrackR, the daily safecracking trivia game</title>
+<meta name="description" content="Seven locks a day. Name the answers nobody else would, bank the loot or turn again, and don't trip the alarm.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CrackR">
+<meta property="og:url" content="https://crackr.io/">
+<meta property="og:title" content="CrackR, the daily safecracking trivia game">
+<meta property="og:description" content="Seven locks a day. Name the answers nobody else would, bank the loot or turn again, and don't trip the alarm.">
+<meta property="og:image" content="https://crackr.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="CrackR is a daily trivia game played as a cartoon vault heist. You crack seven locks by typing answers to open prompts, and rarer answers pay more loot. After each answer you bank the loot or turn the lock again with a rarer answer, and a bad answer trips the alarm. A rare-answer trivia game in the style of Krillion or Pointless.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
@@ -76,9 +86,23 @@ button.tool{font-size:16px;padding:8px 10px}
 button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:not-allowed}
 .vrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.vrow button{padding:8px 0;font-size:17px}
 .share{white-space:pre-wrap;font-family:var(--body);background:#fff;border:3px dashed var(--ink);border-radius:12px;padding:10px;margin:0;font-size:16px}
+.sharepic{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:12px}
+.sharepic[hidden]{display:none}
+.boardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.board td:first-child{font-family:var(--display);font-size:18px}
+.board .me td{background:var(--loot)}
+.tiles{font-size:13px;letter-spacing:1px;white-space:nowrap}
 .code{font-size:20px;letter-spacing:1px;white-space:nowrap;user-select:all}
 .shake{animation:shake .5s}
 @keyframes shake{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.invite{background:var(--paper-2);border:3px solid var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.friend{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;font-family:var(--body);font-size:17px;letter-spacing:0;background:#fff;padding:8px 10px}
+.friend b{overflow-wrap:anywhere;font-weight:600}.friend b:nth-of-type(2){font-variant-numeric:tabular-nums}
+.friend.you{background:var(--paper-2);border:3px solid var(--ink);border-radius:12px}
+.friend .note{grid-column:1/-1}
+.duel td:nth-child(n+2),.duel th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.duel .won{color:#0c7a4c;font-weight:600}
+.duel .said td{white-space:normal;text-align:left;border-bottom:2px solid var(--paper-2)}.duel .score td{border-bottom:0;padding-bottom:0}
 @media (max-width:400px){.dial{width:112px}h2{font-size:25px}.mark{font-size:36px}}
 @media (prefers-reduced-motion:reduce){#knob,#needle{transition:none}.shake{animation:none}}
 </style>
@@ -94,6 +118,9 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
 </main>
 <script src="vaults.js"></script>
 <script src="account.js"></script>
+<script src="share.js"></script>
+<script src="board.js"></script>
+<script src="friends.js"></script>
 <script src="store.js"></script>
 <script>
 const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
@@ -178,12 +205,18 @@ function setLocks(){if(!Array.isArray(S.order)||S.order.length!==7)S.order=ident
 // A vault from a pack plays like practice: nothing goes into the bank.
 function startPack(id,k){S={...fresh(),v:k,pack:id,packName:packById(id).name,order:shuffle(ident())};setLocks();beginLock()}
 const vaultName=()=>(S.pack?S.packName+', vault ':'Vault ')+(S.v+1);
-function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
+function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;
+  const kept=v===todayVault()&&keptRun();if(kept){start(kept,true);return}
+  S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
 function home(){clearInterval(tick);S=fresh();setLocks();render()}
 const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
 const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
 
-function startTimer(){S.span=SECS*1000;S.deadline=Date.now()+S.span;runTimer()}
+// The scored heist is kept while it runs, so reloading the page picks it up with the clock still going instead of starting over.
+const RUN_KEY='crackr.run';
+function keepRun(){try{if(S.scored&&S.phase!=='intro'&&!S.counted)localStorage.setItem(RUN_KEY,JSON.stringify(S));else if(S.counted)localStorage.removeItem(RUN_KEY)}catch(e){}}
+function keptRun(){try{const d=JSON.parse(localStorage.getItem(RUN_KEY));return d&&d.day===dayNo()&&!playedToday()&&SETS[d.v]&&d.locks.length===7?d:null}catch(e){return null}}
+function startTimer(){S.span=SECS*1000;S.deadline=Date.now()+S.span;keepRun();runTimer()}
 function runTimer(){clearInterval(tick);tick=setInterval(()=>{const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
   if(bar){bar.style.width=Math.max(0,left/S.span*100)+'%';bar.parentNode.classList.toggle('low',left<7000)}
   if(left<=0){clearInterval(tick);timeout()}},100)}
@@ -220,11 +253,7 @@ function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm
 function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
 function useKey(yes){const l=S.locks[S.i];if(yes){spend('key');l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
   else{l.status='alarm';l.pay=earned(l)/2}S.phase='resolved';render()}
-function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored&&store.get().lastDay===S.day)S.scored=false;if(S.pack)packBest.add(S.pack,S.v,total());if(S.scored){const s=store.get();markStreak(s,S.day);s.lastPay=total();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;store.set(s)}S.counted=true}render()}}
-function shareText(){const sym={won:['','①','②','③'],key:'🗝️',alarm:'🚨',miss:'✖️'},
-  tools=[['key','🗝️'],['pick','🪛'],['scope','🩺'],['watch','⏱️']].filter(t=>S.used[t[0]]).map(t=>t[1]).join(' ');
-  return'CrackR '+(S.pack?vaultName():'day '+(S.day+1)+(S.scored?'':' (practice, vault '+(S.v+1)+')'))+'\n'+money(total())+' of '+money(MAXLOOT)+(S.scored&&streakNow(store.get(),S.day)>1?'\n🔥 '+streakNow(store.get(),S.day)+' day streak':'')+'\n'+ident().map(k=>S.locks[S.order.indexOf(k)]).map(l=>l.status==='won'?sym.won[l.ans.length]:sym[l.status]).join(' ')+(tools?'\nTools: '+tools:'')}
-
+function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored&&store.get().lastDay===S.day)S.scored=false;if(S.pack)packBest.add(S.pack,S.v,total());if(S.scored){const s=store.get();markStreak(s,S.day);s.lastPay=total();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;s.lastRun=packRun();keepAnswers();store.set(s)}S.counted=true}render()}}
 function arc(a0,a1,r){const p=a=>{const t=a*Math.PI/180;return(100+r*Math.sin(t)).toFixed(1)+' '+(100-r*Math.cos(t)).toFixed(1)};return'M'+p(a0)+'A'+r+' '+r+' 0 0 1 '+p(a1)}
 function dial(l){const D=DIALS[dialNow()],L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
   let arcs='';for(let t=0;t<5;t++)arcs+='<path d="'+arc(-135+t*54+2,-135+(t+1)*54-2,80)+'" stroke="'+TCOL[t]+'" stroke-width="13" fill="none" stroke-linecap="round"/>';
@@ -238,7 +267,7 @@ function ladder(l){const L=LOCKS[S.i];let h='';for(let k=0;k<3;k++){const i=l.an
   return'<ol class="ladder">'+h+'</ol>'}
 
 function render(){
-  window.claude?.hot?.snapshot?.(()=>S);
+  window.claude?.hot?.snapshot?.(()=>S);keepRun();
   $('total').textContent=money(total());
   $('tag').textContent=S.phase==='intro'?'Day '+(dayNo()+1):vaultName()+(S.scored?", today's heist":S.pack?'':', practice');
   $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&S.phase!=='intro'&&S.phase!=='end'?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
@@ -246,17 +275,17 @@ function render(){
   if(S.phase==='intro'){
     const tv=todayVault(),done=playedToday();let pick='';
     for(let k=0;k<SETS.length;k++)if(canPractice(k))pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
-    h='<p class="eyebrow">Tonight\'s job, vault '+(tv+1)+'</p><h2>Seven locks. Name what nobody else would.</h2>'
+    h=inviteCard()+'<p class="eyebrow">Tonight\'s job, vault '+(tv+1)+'</p><h2>Seven locks. Name what nobody else would.</h2>'
     +'<ol class="rules"><li>Each lock asks for one answer. You get '+SECS+' seconds. Rarer answers are worth more, from Tin at $10,000 to Diamond at $100,000.</li>'
     +'<li>After a good answer, bank the loot or turn the lock again. A second turn pays 1.5x and a third pays 2x.</li>'
     +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
     +'<li>So start common on purpose, then climb.</li></ol>'
-    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')+streakPanel(store.get(),dayNo())
+    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')+streakPanel(store.get(),dayNo())+sharePanel()+friendsPanel()+boardPanel()
     +'<div class="shop"><p class="eyebrow">Practice a vault</p>'+(pick?'<div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools.'+(done?' The star marks today\'s vault.':'')+' Each vault opens here once its day is over.</p>':'<p class="note">Finish today\'s heist and its vault opens here for practice.</p>')+'</div>'+shop()+packPanel()+accountPanel();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
     h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'
-    +'<pre class="share" id="share">'+esc(shareText())+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-home">Back to the vaults</button></div>'+streakPanel(st,dayNo())+shop()+packPanel()+accountPanel()
+    +sharePanel()+'<button class="plain" id="b-home">Back to the vaults</button>'+streakPanel(st,dayNo())+friendsPanel()+boardPanel()+shop()+packPanel()+accountPanel()
     +'<table><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>';
   }else{
     h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap">'+dial(l)+ladder(l)+'</div>';
@@ -288,15 +317,15 @@ function render(){
   c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>startHeist(+b.dataset.v));
   on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-pick',()=>usePick(true));on('b-nopick',()=>usePick(false));on('b-scope',useScope);on('b-watch',useWatch);
   c.querySelectorAll('[data-tool],[data-dial]').forEach(b=>b.onclick=shopClick);
-  on('b-copy',()=>{const b=$('b-copy');navigator.clipboard.writeText(shareText()).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')});
-  wireAccount();wireStore();
+  wireShare();wireBoard();
+  wireAccount();wireFriends();wireStore();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
   else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
 }
-function start(d){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();render();
-  if(S.phase==='answer'){if(S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}
-  initAccount();initStore()}
-if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}
+function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();render();
+  if(S.phase==='answer'){if(!kept&&S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}}
+function boot(d){const kept=d&&d.phase?null:keptRun();start(kept||d,!!kept);initAccount();initFriends();initStore()}
+if(typeof window!=='undefined'){window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{})}
 </script>
 </body>
 </html>
