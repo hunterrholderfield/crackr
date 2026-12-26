@@ -93,6 +93,8 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
 .board .me td{background:var(--loot)}
 .tiles{font-size:13px;letter-spacing:1px;white-space:nowrap}
 .code{font-size:20px;letter-spacing:1px;white-space:nowrap;user-select:all}
+.card a{color:#2b3fae}
+footer{font-size:14px;text-align:center;color:var(--steel)}footer[hidden]{display:none}footer a{display:inline-block;padding:8px 6px;color:inherit}
 .shake{animation:shake .5s}
 @keyframes shake{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 .invite{background:var(--paper-2);border:3px solid var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -120,6 +122,7 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
   </header>
   <ol class="pips" id="pips" aria-label="Locks"></ol>
   <section class="card" id="card" aria-live="polite"></section>
+  <footer id="foot"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="mailto:support@crackr.io">Contact</a></footer>
 </main>
 <dialog id="help" aria-labelledby="help-title"></dialog>
 <script src="vaults.js"></script>
@@ -277,6 +280,8 @@ function ladder(l){const L=LOCKS[S.i];let h='';for(let k=0;k<3;k++){const i=l.an
 function render(){
   window.claude?.hot?.snapshot?.(()=>S);keepRun();
   $('total').textContent=money(total());
+  // No links to tap by accident while a lock's clock is running.
+  $('foot').hidden=S.phase!=='intro'&&S.phase!=='end';
   $('tag').textContent=S.phase==='intro'?'Day '+(dayNo()+1):vaultName()+(S.scored?", today's heist":S.pack?'':', practice');
   $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&S.phase!=='intro'&&S.phase!=='end'?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
   const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=held('key');let h='';
