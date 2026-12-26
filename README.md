@@ -94,4 +94,4 @@ Nothing changes in the game by itself, so all players of a day see the same tier
 2. Run `node tools/rarity.js totals.json` to see which answers would change tier. Add `--write` to reorder `vaults.js`.
 3. Check the changes, then publish them like any other edit. Avoid a vault that is being played that day, since a heist in progress remembers answers by position.
 
-A list is left alone until 100 players have answered it, and the current order still counts after that. In simulations the gain became clear from about 300 players per list. Rewording a prompt starts its count again, as does renaming an answer without keeping the old name as an alias.
+A list is left alone until 100 players have answered it, and the current order still counts after that. In simulations a poor estimate clearly improved from about 300 players per list, while a good one needed 1,000 or more. Rewording a prompt starts its count again, as does renaming an answer without keeping the old name as an alias.

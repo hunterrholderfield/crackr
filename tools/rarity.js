@@ -9,7 +9,7 @@ const TIER=['Tin','Copper','Silver','Gold','Diamond'];
 // A list is left alone until this many players have opened it with a good answer.
 const MIN_PLAYERS=100;
 // How far an answer may drift from the current order. Smaller trusts the order more, larger trusts the counts more.
-// In simulated games 0.1 did not make a good list worse with few players, and clearly improved a poor one from about 300.
+// In simulated games 0.1 hardly hurt a good list with few players, and clearly improved a poor one from about 300.
 const DRIFT=0.1;
 
 // Puts a list's positions in their new order, most given first. counts[i] is how many players opened with answer i.
