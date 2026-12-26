@@ -18,7 +18,10 @@ async function loadStore(){
 async function packAct(fn){if(packs.busy)return;packs.busy=true;packSay('Working…');refresh();
   try{await fn()}catch(e){packSay('Could not reach the store. Please try again.',true)}
   packs.busy=false;refresh()}
+// A pack belongs to a safe code. A player without one gets it here, and sees it before going on to pay.
 const buyPack=id=>packAct(async()=>{
+  if(!myCode()){const name=packById(id).name;await createAccount();if(!myCode())throw new Error('No account');
+    S.paying={id,name};packSay('');return}
   const r=await rpc('checkout',{code:myCode(),product:id});
   if(!r){packSay('That pack is not for sale right now.',true);await loadStore();return}
   try{localStorage.setItem('crackr.buying',id)}catch(e){}
@@ -37,11 +40,12 @@ function packPanel(){
   if(!packs.list.length&&!packs.msg)return'';
   const code=myCode(),off=packs.busy?' disabled':'';
   let h='<div class="shop"><p class="eyebrow">Vault packs</p><p class="note">Extra vaults, bought once and yours to replay. The daily heist is always free, and packs add nothing to your bank. Prices are in US dollars. See the <a href="terms.html">terms</a>, including <a href="terms.html#refunds">refunds within 14 days</a>.</p>'
-    +(code||packs.list.every(p=>p.owned)?'':'<p class="note">To buy one, first press "Save my progress" below. Packs belong to your safe code.</p>');
+    +(packs.msg?'<p class="note" role="status">'+(packs.bad?'⚠️ ':'')+esc(packs.msg)+'</p>':'');
+  if(S.paying&&code)h+=newCode(esc(S.paying.name)+' will belong to this code.')+'<button class="go" data-buy="'+esc(S.paying.id)+'"'+off+'>Continue to payment</button>';
   for(const p of packs.list){const n=p.count+' vault'+(p.count===1?'':'s');
-    h+='<div class="item"><div><b>'+esc(p.name)+'</b><br><span class="note">'+esc(p.blurb)+' '+n+'. '+(p.owned?'Yours to keep.':esc(p.price)+'.')+'</span></div>'
-      +'<button data-'+(p.owned?'open':'buy')+'="'+esc(p.id)+'"'+(p.owned||code?off:' disabled')+' aria-label="'+(p.owned?'Open ':'Buy ')+esc(p.name)+'">'+(p.owned?'Open':'Buy')+'</button></div>'}
-  return h+(packs.msg?'<p class="note" role="status">'+(packs.bad?'⚠️ ':'')+esc(packs.msg)+'</p>':'')+'</div>'}
+    h+='<div class="item"><span class="art">'+packIcon(p.id)+'</span><div><b>'+esc(p.name)+'</b><br><span class="note">'+esc(p.blurb)+' '+n+'.'+(p.owned?' Yours to keep.':'')+'</span></div>'
+      +'<button data-'+(p.owned?'open':'buy')+'="'+esc(p.id)+'"'+off+' aria-label="'+(p.owned?'Open '+esc(p.name):'Buy '+esc(p.name)+' for '+esc(p.price))+'">'+(p.owned?'Open':'Buy, '+esc(p.price))+'</button></div>'}
+  return h+'</div>'}
 function wireStore(){
   // Signing in or out changes what this browser owns.
   if(accountsOn()&&packs.code!==undefined&&packs.code!==myCode())loadStore();
@@ -55,7 +59,9 @@ async function afterPaying(){
   packSay('Thank you! Unlocking your pack…');if(idle())openRoom('store');
   for(let i=0;i<10;i++){await loadStore();
     if(got()){if(id&&S.phase==='room'&&S.room==='store')await openRoom('pack',id);
-      packSay('Your pack is unlocked. Have fun!');refresh();return}
+      packSay('Your pack is unlocked. Have fun!');
+      if(S.phase==='room'&&S.room==='pack'&&packs.vaults[id]){packSay('');S.unlocked=true;coinRain()}
+      refresh();return}
     await new Promise(r=>setTimeout(r,2000))}
   packSay('Your payment is still being confirmed. Your pack will appear here once it is; try reloading in a few minutes.');refresh()}
 function initStore(){if(new URLSearchParams(location.search).has('paid'))afterPaying();else loadStore();

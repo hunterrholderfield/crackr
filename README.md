@@ -9,6 +9,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
 - `landing.js` and `landing.css` are the front page: a looping cartoon of a safe being cracked, drawn in code (`drawHeist(t)` draws any moment of it), and the "Begin Cracking..." button, which calls `openMenu()`.
 - `menu.js` and `menu.css` are the menu behind that button: today's heist, the player's packs, and a room each for old vaults, the item shop, top heists, friends, the pack store and the account.
+- The heist screens, end screen and item shop are in `index.html`. The menu and rooms place them.
 - `polish.js` and `polish.css` hold the sound effects, animations and the how-to-play screen. `polish()` runs after every redraw and works out what just happened. Sounds are generated in the browser, so there are no audio files.
 - `store.js` is the vault pack store: extra vaults sold for real money.
 - `share.js` makes the shareable result: the text and the picture.
@@ -74,7 +75,7 @@ Results shared with friends live in `crackr.results`, apart from the public boar
 
 ## Vault pack store
 
-Packs are sold through Stripe payment links and belong to a safe-code account. The store stays hidden until a product is active, so the game runs the same with or without it.
+Packs are sold through Stripe payment links and belong to a safe-code account. A player without an account gets one when they press Buy, and sees the code before paying. The store stays hidden until a product is active, so the game runs the same with or without it.
 
 This repository is public, so **never commit the vaults in a paid pack**. They live only in `crackr.products` in the database, in the same shape as `VAULTS`, and the server sends them only to accounts that own the pack.
 

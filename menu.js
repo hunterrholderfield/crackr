@@ -35,12 +35,12 @@ const vaultDoor=open=>{const bolts=[0,60,120,180,240,300].map(a=>'<circle cx="60
 /* ---- The menu ---- */
 function untilMidnight(){const n=new Date(),m=Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4)),h=Math.floor(m/60);
   return h?h+'h '+m%60+'m':m+'m'}
-function dailyPick(){const s=store.get(),done=playedToday(),paid=s.lastPay;
+function dailyPick(){const s=store.get(),done=playedToday(),paid=s.lastPay,going=!done&&keptRun();
   return'<section class="pick daily'+(done?' done':'')+'">'+vaultDoor(done)+'<div class="words"><p class="eyebrow">Today\'s heist</p>'
     +(done?'<h3>'+(paid===undefined?'Vault cracked':'You took '+money(paid))+'</h3><p class="note">The next vault opens in '+untilMidnight()+'.</p>'
-      :'<h3>Vault '+(todayVault()+1)+'</h3><p class="note">Seven locks, one try. Your loot goes in the bank.</p>')+'</div>'
+      :'<h3>Vault '+(todayVault()+1)+'</h3><p class="note">'+(going?'You are on lock '+(going.i+1)+' of 7.':'Seven locks, one try. Your loot goes in the bank.')+'</p>')+'</div>'
     +'<div class="wide">'+(done?'<div class="row"><button data-room="result">See my result</button><button class="plain" data-v="'+todayVault()+'">Practice it again</button></div>'
-      :'<button class="go big" id="b-start">Start today\'s heist</button>')+streakPanel(s,dayNo())+'</div></section>'}
+      :'<button class="go big" id="b-start">'+(going?'Carry on cracking':'Start today\'s heist')+'</button>')+streakPanel(s,dayNo())+'</div></section>'}
 const cracked=p=>Object.keys(packBest.get()[p.id]||{}).length;
 function packsPick(){
   if(!accountsOn())return'';
@@ -69,6 +69,7 @@ function packRoom(){const p=packById(S.roomPack),status=packs.msg?'<p class="not
   if(!p?.owned)return'<h2>Pack not found</h2><p>This pack is not on the account you are using. Sign in with the safe code you bought it with.</p><button data-room="account">My account</button>';
   const v=packs.vaults[p.id];
   return'<div class="packhead">'+packIcon(p.id)+'<div><h2>'+esc(p.name)+'</h2><p class="note">'+esc(p.blurb)+'</p></div></div>'
+    +(S.unlocked&&v?'<div class="unlocked" role="status"><h3>'+esc(p.name)+' unlocked!</h3><p>'+p.count+' new vaults, yours to keep.</p><button data-pv="0">Play vault 1</button></div>':'')
     +(v?'<p>Pick a vault. Replay them as often as you like.</p>'+doors(v.map((_,k)=>k),'data-pv',p.name+' vault',packBest.get()[p.id]||{})
       :packs.busy?'':'<button id="b-packopen">Try again</button>')+status
     +'<p class="note">Packs are for fun and add nothing to your bank.</p>'}

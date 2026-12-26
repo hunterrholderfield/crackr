@@ -39,7 +39,7 @@ async function friendAct(fn){if(friends.busy)return;friends.busy=true;friends.ms
 // Friends need an account, and an alias the server has seen.
 async function ready(){
   ensureAlias();
-  if(link.get())await sync();else await createAccount();
+  if(link.get())await sync();else{await createAccount();if(link.get())S.newCode=true}
   const L=link.get();if(!L)throw new Error('No account');
   return L.code}
 const acceptInvite=()=>friendAct(async()=>{
@@ -66,9 +66,10 @@ function drawFriends(){checkView();if(!S||!idle())return;
     e.innerHTML=html();const i=$('friend-label');if(i&&typed!==undefined&&had==='friend-label')i.value=typed;
     if(had&&$(had))$(had).focus({preventScroll:true})}
   wireFriends()}
+const madeCode=()=>S.newCode&&link.get()?newCode('Friends need a saved account, so we made you one.'):'';
 // Where the friends panel is not on screen, news about an invite shows here instead.
 function inviteHtml(){if(!accountsOn())return'';
-  if(!friends.from)return friends.msg&&(S.phase==='intro'||S.phase==='menu')?'<div class="invite"><p role="status">'+esc(friends.msg)+'</p></div>':'';
+  if(!friends.from)return friends.msg&&S.phase!=='room'?'<div class="invite"><p role="status">'+esc(friends.msg)+'</p>'+madeCode()+'</div>':'';
   return'<div class="invite"><p><b>'+esc(nameOf(friends.from))+'</b> wants to compare heists with you.</p><div class="row"><button class="go" id="b-accept"'+(friends.busy?' disabled':'')+'>Accept</button><button class="plain" id="b-noinvite">No thanks</button></div>'
     +(link.get()?'':'<p class="note">This also saves your progress under a private safe code, shown under My account.</p>')+'</div>'}
 const myAlias=()=>{const b=boardId(),a=store.get().alias;return b?alias(b.a,b.b):a?alias(...a.split('.')):'A friend'};
@@ -83,7 +84,7 @@ function friendsHtml(){
         +'<span class="note">'+(f.won+f.lost?(tie?'You are level at ':f.won>f.lost?'You lead ':'You trail ')+f.won+' to '+f.lost:'No wins either way yet')+'</span></button>';
       if(open)h+=duel(d.me,f)}}
   else h+='<p class="note">Send a friend your link to compare every day\'s heist, lock by lock.</p>';
-  if(friends.invite)h+='<p class="share">'+esc(friends.invite)+'</p><div class="row"><button id="b-sendinvite">'+(navigator.share?'Send link':'Copy link')+'</button><button class="plain" id="b-newinvite"'+off+'>Replace link</button></div><p class="note">Anyone with this link can become your friend. Replace it to stop the old one working.</p>';
+  if(friends.invite)h+='<p class="share">'+esc(friends.invite)+'</p><div class="row"><button id="b-sendinvite">'+(navigator.share?'Send link':'Copy link')+'</button><button class="plain" id="b-newinvite"'+off+'>Replace link</button></div><p class="note">Anyone with this link can become your friend. Replace it to stop the old one working.</p>'+madeCode();
   else h+='<button id="b-invite"'+off+'>Invite a friend</button>';
   return h+(friends.msg?'<p class="note" role="status">'+esc(friends.msg)+'</p>':'')}
 // Lock by lock against one friend, in the vault's own order.
@@ -103,7 +104,7 @@ function duel(me,f){
 
 function wireFriends(){const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
   const f=$('f-label');if(f)f.onsubmit=e=>{e.preventDefault();labelFriend($('friend-label').value)};
-  on('b-accept',acceptInvite);on('b-invite',makeInvite);on('b-newinvite',newInvite);
+  on('b-codecopy',copyCode);on('b-accept',acceptInvite);on('b-invite',makeInvite);on('b-newinvite',newInvite);
   on('b-noinvite',()=>{pending.set(null);friends.from=null;drawFriends()});
   on('b-sendinvite',async()=>{const b=$('b-sendinvite'),url=friends.invite;
     try{if(navigator.share)await navigator.share({title:'CrackR',text:'Think you can crack the vault better than me?',url});

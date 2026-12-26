@@ -102,15 +102,18 @@ const openAccount=code=>act(async()=>{const r=await rpc('load',{code});
   if((mine.heists||0)>0&&!same(mine,r.save)){acct.confirm={code,...r};say('');return}
   useAccount({code,...r})});
 function useAccount(r){acct.confirm=null;link.set({code:fmtCode(r.code),rev:r.rev,base:r.save,sent:null});store.put(r.save);say('Signed in. Your progress is loaded.')}
+// Signing out clears this browser, so it asks first and shows the code once more. S.signingOut lasts until the player leaves the screen.
 const signOut=()=>act(async()=>{if(!await locked(syncOnce)){say('Your latest progress is not saved yet, so you are still signed in. Try again in a moment.',true);return}
-  clearTimeout(acct.timer);link.set(null);store.put({});say('Signed out.')});
+  clearTimeout(acct.timer);link.set(null);store.put({});S.signingOut=false;say('Signed out.')});
 const fmtCode=c=>(c.toUpperCase().replace(/[^A-Z0-9]/g,'').match(/.{1,4}/g)||[]).join('-');
 
 function accountPanel(){
   if(!accountsOn())return'';
   const L=link.get(),off=acct.busy?' disabled':'',note=acct.msg?'<p class="note" role="status">'+(acct.bad?'⚠️ ':'')+esc(acct.msg)+'</p>':'';
   let h='<div class="shop"><p class="eyebrow">Your account</p>';
-  if(L)h+='<p>Safe code <b class="code">'+esc(L.code)+'</b></p><p class="note">Enter this code on another device to share your bank, items and streak. Keep it private: anyone with it can use your account, and a lost code cannot be recovered.</p>'
+  if(L&&S.signingOut)h+='<h3>Have you saved your code?</h3><p>Signing out clears your bank, items and packs from this browser. This code is the only way to get them back:</p><p><b class="code">'+esc(L.code)+'</b></p>'
+    +'<button id="b-codecopy">Copy code</button><div class="row"><button class="plain" id="b-staysigned">Stay signed in</button><button class="risk" id="b-reallyout"'+off+'>Sign out</button></div>';
+  else if(L)h+='<p>Safe code <b class="code">'+esc(L.code)+'</b></p><p class="note">Enter this code on another device to share your bank, items and streak. Keep it private: anyone with it can use your account, and a lost code cannot be recovered.</p>'
     +'<div class="row"><button class="plain" id="b-codecopy">Copy code</button><button class="plain" id="b-signout"'+off+'>Sign out</button></div>';
   else if(acct.confirm){const m=store.get(),t=acct.confirm.save;
     h+='<p>This browser has '+money(m.bank||0)+' from '+(m.heists||0)+' heist'+(m.heists===1?'':'s')+'. The account has '+money(t.bank||0)+' from '+(t.heists||0)+'. Signing in replaces what is in this browser.</p>'
@@ -118,10 +121,13 @@ function accountPanel(){
   else h+='<p class="note">Keep your bank, items and streak on every device. No email needed.</p><button id="b-create"'+off+'>Save my progress</button>'
     +'<form id="codeform" autocomplete="off"><input type="text" id="code" aria-label="Safe code" placeholder="Have a code? Enter it" autocapitalize="characters" spellcheck="false"><button class="plain"'+off+'>Sign in</button></form>';
   return h+note+'</div>'}
+function copyCode(){const b=$('b-codecopy');navigator.clipboard.writeText(link.get().code).then(()=>b.textContent='Copied',()=>b.textContent='Select the code above to copy')}
+// Shown where something else, such as an invite or a purchase, has just made the account.
+const newCode=why=>'<div class="saved"><p><b>Your new safe code</b></p><p><b class="code">'+esc(link.get().code)+'</b></p><p class="note">'+why+' Write it down and keep it to yourself: it is the only way back to your bank, items and packs.</p><button class="plain" id="b-codecopy">Copy code</button></div>';
 function wireAccount(){const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
-  on('b-create',createAccount);on('b-signout',signOut);
+  on('b-create',createAccount);on('b-signout',()=>{S.signingOut=true;say('');refresh()});on('b-staysigned',()=>{S.signingOut=false;refresh()});on('b-reallyout',signOut);
   on('b-replace',()=>{useAccount(acct.confirm);refresh()});on('b-cancel',()=>{acct.confirm=null;say('');refresh()});
-  on('b-codecopy',()=>{const b=$('b-codecopy');navigator.clipboard.writeText(link.get().code).then(()=>b.textContent='Copied',()=>b.textContent='Select the code above to copy')});
+  on('b-codecopy',copyCode);
   const f=$('codeform');if(f)f.onsubmit=e=>{e.preventDefault();const c=$('code').value;if(c.trim())openAccount(c)}}
 // Pick up other devices' progress on load, on return to the tab, and when the connection comes back.
 function initAccount(){if(!accountsOn())return;sync();

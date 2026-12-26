@@ -35,10 +35,11 @@ const place=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function boardBody(){const me=boardId(),d=bd.key===boardKey()?bd.data:null,ran=bd.back?null:savedRun();
   let h='<div class="boardhead"><p class="eyebrow">Top heists, day '+(boardDay()+1)+'</p>'
     +(boardDay()>0||bd.back?'<button class="plain tool" id="b-day">'+(bd.back?'See today':'See yesterday')+'</button>':'')+'</div>';
+  const key='<p class="key">'+TIERS.map((t,i)=>'<span>'+TIER_ICON[i]+' '+t.n+'</span>').join('')+'<span>❌ Miss</span></p>';
   const line=(x,n)=>'<tr'+(x.me?' class="me"':'')+'><td>'+n+'</td><td><b>'+alias(x.a,x.b)+'</b>'+(x.me?' (you)':'')+'<br><span class="tiles" aria-hidden="true">'+tierRow(x.run)+'</span></td><td>'+money(x.loot)+'</td></tr>';
   if(d){
     if(d.top.length){h+='<table class="board"><thead><tr><th>#</th><th>Crew</th><th>Loot</th></tr></thead><tbody>'+d.top.map((x,i)=>line(x,i+1)).join('')
-        +(d.me&&d.me.rank>d.top.length?line({...d.me,me:true},d.me.rank):'')+'</tbody></table>'}
+        +(d.me&&d.me.rank>d.top.length?line({...d.me,me:true},d.me.rank):'')+'</tbody></table>'+key}
     else h+='<p class="note">'+(bd.back?'Nobody posted a heist that day.':'No heists posted yet today. The top spot is open.')+'</p>';
     if(d.me)h+='<p>You placed <b>'+place(d.me.rank)+'</b> of '+d.total.toLocaleString('en-US')+'.</p>';
   }else if(!bd.failed)h+='<p class="note">Loading the board…</p>';

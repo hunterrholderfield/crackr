@@ -43,7 +43,8 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
 .loot b{display:block;font-family:var(--display);font-size:28px;font-weight:400;font-variant-numeric:tabular-nums;color:var(--paper)}
 .loot small{font-size:13px;color:var(--steel)}
 .pips{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;list-style:none;margin:0;padding:0}
-.pips li{height:34px;border:3px solid var(--ink);border-radius:10px;background:var(--night-2);display:grid;place-items:center;font-family:var(--display);font-size:15px;color:var(--steel)}
+.pips li{height:44px;align-content:center;line-height:1.1;border:3px solid var(--ink);border-radius:10px;background:var(--night-2);display:grid;place-items:center;font-family:var(--display);font-size:15px;color:var(--steel)}
+.pips li small{font:inherit;font-size:13px;letter-spacing:-.2px}
 .pips li.now{background:var(--paper);color:var(--ink);transform:translateY(-3px);box-shadow:0 3px 0 var(--ink)}
 .pips li.won{background:var(--go);color:var(--ink)}
 .pips li.key{background:var(--loot);color:var(--ink)}
@@ -73,6 +74,15 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--diamond);outlin
 .timer{height:12px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
 .timer i{display:block;height:100%;background:var(--go);width:100%}
 .timer.low i{background:var(--alarm)}
+.clock{display:flex;align-items:center;gap:10px}.clock .timer{flex:1}
+.secs{min-width:2ch;text-align:right;font-family:var(--display);font-size:22px;line-height:1;font-variant-numeric:tabular-nums}.timer.low+.secs{color:#c22b20}
+.worth{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:6px;text-align:center;font-family:var(--display);font-size:17px;line-height:1.1}
+.worth small{font:500 13px/1.2 var(--body);color:#4a4a63}
+button small{display:block;font:600 14px/1.2 var(--body);letter-spacing:0}
+button.quiet{align-self:center;background:none;border:0;box-shadow:none;padding:8px 12px;font:500 15px/1.3 var(--body);letter-spacing:0;color:#4a4a63;text-decoration:underline}
+button.quiet:active{transform:none}
+.could{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}.could>span{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:3px 4px 3px 8px;display:inline-flex;align-items:center;gap:6px}
+.leave{border-top:3px dashed var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .note{font-size:15px;color:#4a4a63}
 .verdict{font-family:var(--display);font-size:24px;line-height:1.1}
 .verdict.bad{color:#c22b20}.verdict.good{color:#0c7a4c}
@@ -82,8 +92,11 @@ td,th{text-align:left;padding:5px 4px;border-bottom:2px solid var(--paper-2);ver
 td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .shop{border-top:3px dashed var(--ink);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:8px 10px}
-.item button{flex:none}
-.swatch{display:inline-block;width:18px;height:18px;border:5px solid;border-radius:50%;margin-right:6px;vertical-align:-3px;outline:2px solid var(--ink)}
+.item>div{flex:1;min-width:0}
+.item button{flex:none;min-width:92px;padding:10px;font-size:17px}
+.item .art{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center}.item .art svg{width:44px;height:44px}
+.badge{position:absolute;right:-7px;bottom:-5px;min-width:22px;border:2px solid var(--ink);border-radius:999px;background:var(--go);padding:0 5px;text-align:center;font:600 13px/18px var(--body)}
+.swatch{width:38px;height:38px;border:9px solid;border-radius:50%;outline:2px solid var(--ink)}
 button.tool{font-size:16px;padding:8px 10px}
 .hint{background:var(--paper-2);border:3px dashed var(--ink);border-radius:12px;padding:8px 10px;font-weight:500}
 button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:not-allowed}
@@ -94,6 +107,10 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
 .boardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .board td:first-child{font-family:var(--display);font-size:18px}
 .board .me td{background:var(--loot)}
+.key{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:14px;color:#4a4a63}
+.haul td:first-child b{font-weight:600}
+.saved{background:var(--paper-2);border:3px solid var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.unlocked{background:var(--go);border:3px solid var(--ink);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .tiles{font-size:13px;letter-spacing:1px;white-space:nowrap}
 .code{font-size:20px;letter-spacing:1px;white-space:nowrap;user-select:all}
 .card a{color:#2b3fae}
@@ -177,10 +194,10 @@ const store={get(){try{return JSON.parse(localStorage.getItem('crackr.v1'))||{}}
 const playedToday=()=>{const n=store.get().lastDay-dayNo();return n===0||n===1};
 // Tools are used up, one of each per heist, and only in the scored heist. Dials are bought once and only change the look.
 const TOOLS={
-  key:{n:'Skeleton key',price:750000,max:3,d:'Cancels one alarm.'},
-  pick:{n:'Lock pick',price:400000,max:3,d:'Miss on your first turn and try that lock again.'},
-  scope:{n:'Stethoscope',price:300000,max:3,d:'Hear the first letter and length of a rarer answer.'},
-  watch:{n:'Stopwatch',price:150000,max:5,d:'Adds 15 seconds to the clock.'}};
+  key:{n:'Skeleton key',art:'<circle cx="15" cy="24" r="9" fill="var(--loot)"/><path d="M24 24h18M35 24v8M41 24v6"/>',price:750000,max:3,d:'Cancels one alarm.'},
+  pick:{n:'Lock pick',art:'<path d="M8 40 22 26" stroke-width="9"/><path d="M22 26 38 10l3 4"/>',price:400000,max:3,d:'Miss on your first turn and try that lock again.'},
+  scope:{n:'Stethoscope',art:'<path d="M10 7v11a9 9 0 0 0 18 0V7M19 27v6a8 8 0 0 0 16 0v-5"/><circle cx="35" cy="23" r="5" fill="var(--diamond)"/>',price:300000,max:3,d:'Hear the first letter and length of a rarer answer.'},
+  watch:{n:'Stopwatch',art:'<path d="M19 5h10M24 5v7"/><circle cx="24" cy="27" r="15" fill="#fff"/><path d="M24 27v-8M24 27l6 3" stroke="var(--alarm)"/>',price:150000,max:5,d:'Adds 15 seconds to the clock.'}};
 const DIALS={
   steel:{n:'Steel dial',price:0,ring:'var(--steel)',face:'var(--night-2)',knob:'var(--loot)'},
   gum:{n:'Bubblegum dial',price:500000,ring:'#ff9ecb',face:'#8c2f6b',knob:'#fff4d6'},
@@ -201,15 +218,15 @@ function pickDial(id){const s=store.get(),t=DIALS[id];
 function shopClick(e){const y=scrollY,k=e.currentTarget.dataset,had=store.get().bank;if(k.tool)buyTool(k.tool);else pickDial(k.dial);if(store.get().bank!==had)sound('buy');render();
   scrollTo(0,y);const b=document.querySelector(k.tool?'[data-tool="'+k.tool+'"]':'[data-dial="'+k.dial+'"]');if(b)b.focus({preventScroll:true})}
 function shop(){const s=store.get(),bal=s.bank||0,open=(s.heists||0)>0,now=dialNow();
-  const item=(name,note,attr,label,off)=>'<div class="item"><div><b>'+name+'</b><br><span class="note">'+note+'</span></div><button '+attr+(off?' disabled':'')+' aria-label="'+label+' '+name.replace(/<[^>]*>/g,'')+'">'+label+'</button></div>';
+  const item=(art,name,note,attr,label,off,say)=>'<div class="item"><span class="art" aria-hidden="true">'+art+'</span><div><b>'+name+'</b>'+(note?'<br><span class="note">'+note+'</span>':'')+'</div><button '+attr+(off?' disabled':'')+' aria-label="'+say+'">'+label+'</button></div>';
   const short=p=>open&&bal<p?' You need '+money(p-bal)+' more.':'';
   let h='<div class="shop"><p class="eyebrow">Item shop</p><p>Bank balance <b>'+money(bal)+'</b></p>'
   +'<p class="note">'+(open?'You can use one of each tool per heist.':'The shop opens after your first heist.')+'</p>';
   for(const id in TOOLS){const t=TOOLS[id],n=heldIn(s,id),full=n>=t.max;
-    h+=item(t.n,t.d+' '+money(t.price)+'. You hold '+n+' of '+t.max+'.'+(full?'':short(t.price)),'data-tool="'+id+'"','Buy',!open||full||bal<t.price)}
+    h+=item(icon(t.art)+(n?'<i class="badge">'+n+'</i>':''),t.n,t.d+(full?'':short(t.price)),'data-tool="'+id+'"',full?'Full':money(t.price),!open||full||bal<t.price,full?t.n+', you have all '+t.max+' you can hold':'Buy '+t.n+' for '+money(t.price)+', you have '+n+' of '+t.max)}
   h+='<p class="eyebrow">Dial styles</p>';
   for(const id in DIALS){const t=DIALS[id],own=ownsDial(s,id);
-    h+=item('<i class="swatch" style="background:'+t.face+';border-color:'+t.ring+'"></i>'+t.n,own?'Yours to keep.':money(t.price)+'.'+short(t.price),'data-dial="'+id+'"',id===now?'In use':own?'Use':'Buy',id===now||(!own&&(!open||bal<t.price)))}
+    h+=item('<i class="swatch" style="background:'+t.face+';border-color:'+t.ring+'"></i>',t.n,own?'Yours to keep.':short(t.price).trim(),'data-dial="'+id+'"',id===now?'In use':own?'Use':money(t.price),id===now||(!own&&(!open||bal<t.price)),id===now?t.n+', in use':own?'Use '+t.n:'Buy '+t.n+' for '+money(t.price))}
   return h+'</div>'}
 
 let S, tick=null;
@@ -234,8 +251,10 @@ const RUN_KEY='crackr.run';
 function keepRun(){try{if(S.scored&&S.phase!=='intro'&&!S.counted)localStorage.setItem(RUN_KEY,JSON.stringify(S));else if(S.counted)localStorage.removeItem(RUN_KEY)}catch(e){}}
 function keptRun(){try{const d=JSON.parse(localStorage.getItem(RUN_KEY));return d&&d.day===dayNo()&&!playedToday()&&SETS[d.v]&&d.locks.length===7?d:null}catch(e){return null}}
 function startTimer(){S.span=SECS*1000;S.deadline=Date.now()+S.span;keepRun();runTimer()}
-function runTimer(){clearInterval(tick);tick=setInterval(()=>{const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
-  if(bar){bar.style.width=Math.max(0,left/S.span*100)+'%';bar.parentNode.classList.toggle('low',left<7000)}
+function showTime(){const left=S.deadline-Date.now(),bar=document.querySelector('.timer i');
+  if(bar){bar.style.width=Math.max(0,left/S.span*100)+'%';bar.parentNode.classList.toggle('low',left<7000);$('secs').textContent=Math.max(0,Math.ceil(left/1000))}
+  return left}
+function runTimer(){clearInterval(tick);showTime();tick=setInterval(()=>{const left=showTime();
   clockTick(left);
   if(left<=0){clearInterval(tick);timeout()}},100)}
 function beginLock(){S.phase='answer';render();startTimer()}
@@ -245,7 +264,7 @@ function timeout(){const l=S.locks[S.i];if(!l.ans.length){l.msg='Time ran out be
 function missed(l){if(canUse('pick'))S.phase='jam';else{l.status='miss';l.pay=0;S.phase='resolved'}}
 function usePick(yes){const l=S.locks[S.i];if(yes){spend('pick');l.msg='';beginLock()}else{l.status='miss';l.pay=0;S.phase='resolved';render()}}
 // Tools used while the clock runs. Redrawing the card must not lose what the player has typed.
-function redrawAnswer(){const v=$('answer').value;render();$('answer').value=v}
+function redrawAnswer(){const v=$('answer').value;render();$('answer').value=v;showTime()}
 function useWatch(){if(S.phase!=='answer'||!canUse('watch'))return;spend('watch');S.deadline+=WATCH_SECS*1000;S.span=Math.max(S.span,S.deadline-Date.now());redrawAnswer()}
 // The stethoscope points one tier above the current bar, or at Silver on the first turn.
 function hintFor(L,l){const last=l.ans.length?l.ans[l.ans.length-1]:-1,want=last<0?2:Math.min(4,L.tier(last)+1);
@@ -271,7 +290,25 @@ function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm
 function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
 function useKey(yes){const l=S.locks[S.i];if(yes){spend('key');l.status='key';l.pay=earned(l);l.msg+=' Your skeleton key silenced the alarm.'}
   else{l.status='alarm';l.pay=earned(l)/2}S.phase='resolved';render()}
-function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored&&store.get().lastDay===S.day)S.scored=false;if(S.pack)packBest.add(S.pack,S.v,total());if(S.scored){const s=store.get();markStreak(s,S.day);s.lastPay=total();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;s.lastRun=packRun();keepAnswers();store.set(s)}S.counted=true}render()}}
+// Leaving practice is free. Today's heist is kept, but its clock does not wait, so ask first.
+// The question belongs to one moment: it goes away once the player answers, banks or moves on.
+const thisMoment=()=>[S.i,S.phase,S.locks[S.i].ans.length].join();
+function askLeave(){if(!S.scored)return leaveHeist();S.leaving=thisMoment();redrawLock();$('b-stay').focus()}
+function redrawLock(){if(S.phase==='answer')redrawAnswer();else render()}
+function leaveNow(){S.leaving='';keepRun();leaveHeist()}
+function leaveHtml(){return S.leaving===thisMoment()
+  ?'<div class="leave"><p><b>Leave today\'s heist?</b> '+(S.phase==='answer'?'The clock on this lock keeps running while you are away.':'Your place is kept.')+' You can carry on from the menu until midnight.</p><div class="row"><button class="go" type="button" id="b-stay">Keep cracking</button><button class="plain" type="button" id="b-goleave">Leave</button></div></div>'
+  :'<button class="quiet" type="button" id="b-leave">'+(S.scored?'Leave heist':S.pack?'Back to the pack':'Leave practice')+'</button>'}
+// What a turn from here could pay at most, or 0 when the last answer was already the rarest on the list.
+const topPay=(L,l)=>l.ans[l.ans.length-1]>=L.n-1?0:TIERS[L.tier(L.n-1)].v*MULT[l.ans.length+1];
+// Once a lock is over: up to three answers that would have worked, from common to rare.
+function couldHave(L,l){const from=l.ans.length?l.ans[l.ans.length-1]+1:0,left=L.n-from;if(left<1)return'';
+  const pick=[...new Set([from,from+(left>>1),L.n-1])];
+  return'<p class="could">Would have worked: '+pick.map(i=>'<span>'+esc(L.names[i])+' <i class="chip t'+L.tier(i)+'" style="font-style:normal">'+TIERS[L.tier(i)].n+'</i></span>').join('')+'</p>'}
+// Rounded, because a lock's box is too narrow for $18.75k.
+const brief=n=>'$'+Math.round(n/1000)+(n?'k':'');
+const PIP={won:'✓',key:'🗝️',alarm:'🚨',miss:'✕'};
+function next(){if(S.i<6){S.i++;beginLock()}else{S.phase='end';if(!S.counted){if(S.scored&&store.get().lastDay===S.day)S.scored=false;if(S.pack)packBest.add(S.pack,S.v,total());if(S.scored){const s=store.get();markStreak(s,S.day);s.lastPay=total();s.heists=(s.heists||0)+1;s.best=Math.max(s.best||0,total());s.bank=(s.bank||0)+total();s.lastDay=S.day;s.lastRun=packRun();keepAnswers();store.set(s)}S.counted=true}render();scrollTo(0,0);const t=document.querySelector('#card h2');t.tabIndex=-1;t.focus({preventScroll:true})}}
 function arc(a0,a1,r){const p=a=>{const t=a*Math.PI/180;return(100+r*Math.sin(t)).toFixed(1)+' '+(100-r*Math.cos(t)).toFixed(1)};return'M'+p(a0)+'A'+r+' '+r+' 0 0 1 '+p(a1)}
 function dial(l){const D=DIALS[dialNow()],L=LOCKS[S.i],last=l.ans[l.ans.length-1],ang=l.ans.length?-135+L.r(last)*2.7:-135;
   let arcs='';for(let t=0;t<5;t++)arcs+='<path d="'+arc(-135+t*54+2,-135+(t+1)*54-2,80)+'" stroke="'+TCOL[t]+'" stroke-width="13" fill="none" stroke-linecap="round"/>';
@@ -280,6 +317,9 @@ function dial(l){const D=DIALS[dialNow()],L=LOCKS[S.i],last=l.ans[l.ans.length-1
   +'<circle cx="100" cy="100" r="95" fill="'+D.ring+'" stroke="var(--ink)" stroke-width="6"/><circle cx="100" cy="100" r="66" fill="'+D.face+'" stroke="var(--ink)" stroke-width="5"/>'+arcs
   +'<g id="knob" style="transform:rotate('+S.spin*150+'deg)">'+spokes+'<circle cx="100" cy="100" r="24" fill="'+D.knob+'" stroke="var(--ink)" stroke-width="5"/></g>'
   +'<g id="needle" style="transform:rotate('+ang+'deg)"'+(l.ans.length?'':' opacity=".35"')+'><path d="M100 6 L109 30 L91 30 Z" fill="var(--alarm)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/></g></svg></div>'}
+// Under the dial: what the needle's colour is worth.
+function worth(l){const L=LOCKS[S.i],t=l.ans.length?L.tier(l.ans[l.ans.length-1]):-1;
+  return'<div class="worth">'+(t<0?'<small>Rarer pays more</small>'+brief(TIERS[0].v)+' to '+brief(TIERS[4].v):'<span class="chip t'+t+'">'+TIERS[t].n+'</span>'+money(TIERS[t].v))+'</div>'}
 function ladder(l){const L=LOCKS[S.i];let h='';for(let k=0;k<3;k++){const i=l.ans[k];
   h+=i===undefined?'<li class="empty">Turn '+(k+1)+', pays '+MULT[k+1]+'x</li>':'<li><span>'+esc(L.names[i])+'</span><span class="chip t'+L.tier(i)+'">'+TIERS[L.tier(i)].n+'</span></li>'}
   return'<ol class="ladder">'+h+'</ol>'}
@@ -290,7 +330,7 @@ function render(){
   // No links to tap by accident while a lock's clock is running.
   $('foot').hidden=!idle();$('b-logo').disabled=!idle();document.body.dataset.phase=S.phase;
   $('tag').textContent=browsing()?'Day '+(dayNo()+1):vaultName()+(S.scored?", today's heist":S.pack?'':', practice');
-  $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&!idle()?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
+  $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&!idle()?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status+', '+money(l.pay):'')+'">'+(l.status?'<span>'+PIP[l.status]+'</span><small>'+brief(l.pay)+'</small>':k+1)+'</li>').join('');
   const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=held('key');let h='';
   if(S.phase==='intro'){
     h=landingCard();
@@ -299,22 +339,25 @@ function render(){
   }else if(S.phase==='room'){
     h=roomCard();
   }else if(S.phase==='end'){
-    const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
+    const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td><b>'+esc(LL.q.replace(/^Name (an? )?/,'').replace(/^./,c=>c.toUpperCase()))+'</b><br><span class="note">You: '+(x.ans.map(i=>esc(LL.names[i])).join(', ')||'no answer')+(x.status==='alarm'?' 🚨':'')+'<br>Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
+    // Friends see today's heist once it is shared, which happens as their list loads.
+    if(accountsOn())checkView();
     h=inviteCard()+'<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'
-    +sharePanel()+'<button class="plain" id="b-home">Back to the vaults</button>'+streakPanel(st,dayNo())+friendsPanel()+boardPanel()+shop()+packPanel()+accountPanel()
-    +'<table><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    +(S.scored?streakPanel(st,dayNo()):'')+'<table class="haul"><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +sharePanel()+'<button class="go" id="b-home">'+(S.pack?'Back to the pack':'Back to the vaults')+'</button>'+(S.scored?boardPanel()
+      +'<nav class="rooms" aria-label="More"><button data-room="shop"><b>Item shop</b><span>'+money(st.bank||0)+' to spend</span></button>'+(accountsOn()?'<button data-room="friends"><b>Friends</b><span>Compare heists</span></button>':'')+'</nav>':'');
   }else{
-    h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap">'+dial(l)+ladder(l)+'</div>';
+    h='<p class="eyebrow">Lock '+(S.i+1)+' of 7</p><h2>'+esc(L.q)+'</h2><div class="dialwrap"><div>'+dial(l)+worth(l)+'</div>'+ladder(l)+'</div>';
     if(S.phase==='answer'){
-      h+='<div class="timer"><i></i></div><form id="f" autocomplete="off"><input type="text" id="answer" aria-label="Your answer" placeholder="'+(l.ans.length?'Something rarer than '+esc(L.names[l.ans[l.ans.length-1]]):'Type an answer')+'" autocapitalize="words" spellcheck="false"><button>Turn</button></form>';
+      h+='<div class="clock"><div class="timer"><i></i></div><span class="secs" id="secs" aria-hidden="true"></span></div><form id="f" autocomplete="off"><input type="text" id="answer" aria-label="Your answer" placeholder="'+(l.ans.length?'Something rarer than '+esc(L.names[l.ans[l.ans.length-1]]):'Type an answer')+'" autocapitalize="words" spellcheck="false"><button>Try it</button></form>';
       const hint=hintText(L,l),scope=canUse('scope')&&hintFor(L,l)>=0,watch=canUse('watch');
       if(hint)h+='<p class="hint">'+esc(hint)+'</p>';
       if(scope||watch)h+='<div class="row">'+(scope?'<button class="plain tool" type="button" id="b-scope">Stethoscope</button>':'')+(watch?'<button class="plain tool" type="button" id="b-watch">Stopwatch, +'+WATCH_SECS+'s</button>':'')+'</div>';
     }else if(S.phase==='decide'){
-      const i=l.ans[l.ans.length-1];
+      const i=l.ans[l.ans.length-1],top=topPay(L,l);
       h+='<p class="verdict good">'+esc(L.names[i])+' is '+TIERS[L.tier(i)].n+'. This lock holds '+money(earned(l))+'.</p>'
-      +'<p class="note">Turn again and a rarer answer pays '+MULT[l.ans.length+1]+'x. A miss leaves you '+money(earned(l)/2)+'.</p>'
-      +'<div class="row"><button class="go" id="b-bank">Bank '+money(earned(l))+'</button><button class="risk" id="b-turn">Turn again</button></div>';
+      +'<p class="note">'+(top?'Take it, or turn again with an answer rarer than '+esc(L.names[i])+'.':'That is the rarest answer on the list, so there is nothing left to turn for.')+'</p>'
+      +'<div class="row"><button class="go" id="b-bank">Bank '+money(earned(l))+(top?'<small>Keep it and move on</small>':'')+'</button>'+(top?'<button class="risk" id="b-turn">Turn again<small>Win up to '+money(top)+', or drop to '+money(earned(l)/2)+'</small></button>':'')+'</div>';
     }else if(S.phase==='alarm'){
       h+='<p class="verdict bad">Alarm! '+esc(l.msg)+'</p><p class="note">You have '+keys+' skeleton key'+(keys===1?'':'s')+'. Use one to keep the full '+money(earned(l))+', or keep the key and take '+money(earned(l)/2)+'.</p>'
       +'<div class="row"><button id="b-key">Use a skeleton key</button><button class="plain" id="b-nokey">Keep the key</button></div>';
@@ -323,20 +366,22 @@ function render(){
       +'<div class="row"><button id="b-pick">Use a lock pick</button><button class="plain" id="b-nopick">Keep the pick</button></div>';
     }else{
       const bad=l.status==='alarm'||l.status==='miss';
-      h+='<p class="verdict '+(bad?'bad':'good')+'">'+(l.status==='alarm'?'Alarm! ':'')+esc(l.msg)+'</p><p>This lock paid <b>'+money(l.pay)+'</b>.'+(l.status==='alarm'?' That is half of what it held.':'')+'</p>'
+      h+='<p class="verdict '+(bad?'bad':'good')+'">'+(l.status==='alarm'?'Alarm! ':'')+esc(l.msg)+'</p><p>This lock paid <b>'+money(l.pay)+'</b>.'+(l.status==='alarm'?' That is half of what it held.':'')+'</p>'+(bad?couldHave(L,l):'')
       +'<button class="go" id="b-next">'+(S.i<6?'Next lock':'See the haul')+'</button>';
     }
+    h+=leaveHtml();
   }
   c.innerHTML=h;
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
   $('b-logo').onclick=home;
   if(S.phase==='intro')wireLanding();
+  on('b-leave',askLeave);on('b-stay',()=>{S.leaving='';redrawLock()});on('b-goleave',leaveNow);
   on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-pick',()=>usePick(true));on('b-nopick',()=>usePick(false));on('b-scope',useScope);on('b-watch',useWatch);
   c.querySelectorAll('[data-tool],[data-dial]').forEach(b=>b.onclick=shopClick);
   wireShare();wireBoard();
   wireAccount();wireFriends();wireStore();wireMenu();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
-  else{const b=c.querySelector('button');if(b&&!browsing())b.focus()}
+  else{const b=c.querySelector('button');if(b&&!idle())b.focus({preventScroll:true})}
   polish();countPlay();
 }
 function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();initPolish();render();
