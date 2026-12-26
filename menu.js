@@ -5,7 +5,7 @@ const browsing=()=>S.phase==='intro'||S.phase==='menu'||S.phase==='room';
 // Safe to redraw at any time: no lock is being cracked.
 const idle=()=>browsing()||S.phase==='end';
 
-function go(to){clearInterval(tick);S={...fresh(),...to};setLocks();friends.msg='';render();scrollTo(0,0);
+function go(to){clearInterval(tick);document.querySelectorAll('.fx').forEach(e=>e.remove());S={...fresh(),...to};setLocks();friends.msg='';render();scrollTo(0,0);
   replay($('card'),'deal');const t=document.querySelector('#card h2');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}}
 const home=()=>go({phase:'intro'});
 const openMenu=()=>go({phase:'menu'});
