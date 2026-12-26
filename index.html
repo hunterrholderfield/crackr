@@ -132,6 +132,7 @@ button:disabled{background:var(--paper-2);color:#8a8463;box-shadow:none;cursor:n
 <script src="friends.js"></script>
 <script src="store.js"></script>
 <script src="polish.js"></script>
+<script src="stats.js"></script>
 <script>
 const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
 const TCOL=['var(--tin)','var(--copper)','var(--silver)','var(--gold)','var(--diamond)'];
@@ -332,7 +333,7 @@ function render(){
   wireAccount();wireFriends();wireStore();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
   else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
-  polish();
+  polish();countPlay();
 }
 function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();initPolish();render();
   if(S.phase==='answer'){if(!kept&&S.deadline<Date.now()+3000){S.span=SECS*1000;S.deadline=Date.now()+S.span}runTimer()}}

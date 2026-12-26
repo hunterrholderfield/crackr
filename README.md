@@ -12,8 +12,9 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `share.js` makes the shareable result: the text and the picture.
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
+- `stats.js` counts how far players get each day, and `stats.html` is the private page that shows the totals.
 - `og.png` is the preview shown when someone posts a crackr.io link.
-- `supabase/migrations/` holds the database behind accounts, the board, friends and the pack store. The game can only reach it through the `crackr_` functions.
+- `supabase/migrations/` holds the database behind accounts, the board, friends, the pack store and visitor stats. The game can only reach it through the `crackr_` functions.
 - `supabase/functions/stripe-webhook/` is where Stripe reports payments and refunds.
 
 ## Run it
@@ -71,3 +72,11 @@ To open the store:
 4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in Stripe's test mode first.
 
 If a player loses their safe code, find their payment in Stripe, take its client reference ID, and move the order to their new code: `update crackr.orders set code_hash = crackr.hash_code('NEW-CODE') where ref = 'the-reference-id';`
+
+## Visitor stats
+
+`stats.js` reports the steps a player reaches: opened the game, started today's heist, finished each lock, practiced, shared. Each browser reports a step at most once a day. The database keeps one total per step per day in `crackr.stats`, with no visitor ids, so a person who plays on three days counts three times and the totals cannot be traced to anyone.
+
+The browser's own list of reported steps (`crackr.seen` in local storage) is never sent. Nothing is counted outside crackr.io, in automated browsers, or in browsers that send the Global Privacy Control signal. As with any public counter, someone determined could inflate the totals.
+
+`stats.html` needs a private key. To make one, or to replace a key that got out, run `select crackr.new_stats_key();` in the Supabase SQL editor and open `https://crackr.io/stats.html#THE-KEY`. The page remembers the key, and stops counting your own visits in that browser unless you tick the box at the bottom.
