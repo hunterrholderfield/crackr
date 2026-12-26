@@ -29,7 +29,10 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.4;
+html{background:var(--night)}
+body{color:var(--paper);font-family:var(--body);font-size:17px;line-height:1.4;overflow-x:clip}
+/* A fixed layer, so the circles stay whole behind pages taller than the screen. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;
   background-image:radial-gradient(circle at 20% 10%,var(--night-2) 0 18%,transparent 19%),radial-gradient(circle at 85% 80%,var(--night-2) 0 24%,transparent 25%)}
 main{max-width:520px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -292,7 +295,7 @@ function render(){
     +'<div class="shop"><p class="eyebrow">Practice a vault</p>'+(pick?'<div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools.'+(done?' The star marks today\'s vault.':'')+' Each vault opens here once its day is over.</p>':'<p class="note">Finish today\'s heist and its vault opens here for practice.</p>')+'</div>'+shop()+packPanel()+accountPanel();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
-    h='<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'
+    h=inviteCard()+'<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'
     +sharePanel()+'<button class="plain" id="b-home">Back to the vaults</button>'+streakPanel(st,dayNo())+friendsPanel()+boardPanel()+shop()+packPanel()+accountPanel()
     +'<table><thead><tr><th>Lock</th><th>Loot</th></tr></thead><tbody>'+rows+'</tbody></table>';
   }else{
