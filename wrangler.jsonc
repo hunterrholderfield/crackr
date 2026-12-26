@@ -4,6 +4,9 @@
   "name": "crackr",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  // Lets Cloudflare build a preview of each branch. Without this block, those builds fail.
+  "preview_urls": true,
+  "previews": {},
   "assets": {
     // .assetsignore lists the files that are not published.
     "directory": ".",
