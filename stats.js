@@ -20,7 +20,7 @@ function count(day,events){
 
 // Runs after every redraw and works out which steps today's player has reached.
 function countPlay(){
-  if(S.phase==='intro')return count(dayNo(),['visit']);
+  if(browsing())return count(dayNo(),['visit']);
   if(!S.scored)return S.phase==='answer'?count(dayNo(),['visit','practice']):undefined;
   count(S.day,['visit','start',...S.locks.filter(l=>l.status).map((_,k)=>'lock'+(k+1))])}
 const countShare=()=>count(dayNo(),['visit','share']);

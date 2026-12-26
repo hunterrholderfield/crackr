@@ -112,11 +112,13 @@ footer{font-size:14px;text-align:center;color:var(--steel)}footer[hidden]{displa
 @media (prefers-reduced-motion:reduce){#knob,#needle{transition:none}.shake{animation:none}}
 </style>
 <link rel="stylesheet" href="polish.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
 <main>
   <header>
-    <div><h1 class="mark">Crack<span>R</span></h1><p class="tag" id="tag">Day 1</p></div>
+    <div><h1 class="mark"><button type="button" class="logo" id="b-logo">Crack<span>R</span></button></h1><p class="tag" id="tag">Day 1</p></div>
     <div class="hud">
       <button type="button" id="b-help" aria-label="How to play" title="How to play">?</button>
       <button type="button" id="b-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="waves" fill="none" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="cross" fill="none" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
@@ -136,6 +138,8 @@ footer{font-size:14px;text-align:center;color:var(--steel)}footer[hidden]{displa
 <script src="store.js"></script>
 <script src="polish.js"></script>
 <script src="stats.js"></script>
+<script src="menu.js"></script>
+<script src="landing.js"></script>
 <script>
 const TIERS=[{n:'Tin',v:10000},{n:'Copper',v:25000},{n:'Silver',v:50000},{n:'Gold',v:80000},{n:'Diamond',v:100000}];
 const TCOL=['var(--tin)','var(--copper)','var(--silver)','var(--gold)','var(--diamond)'];
@@ -222,7 +226,6 @@ const vaultName=()=>(S.pack?S.packName+', vault ':'Vault ')+(S.v+1);
 function startHeist(v){if(v!==todayVault()&&!canPractice(v))return;
   const kept=v===todayVault()&&keptRun();if(kept){start(kept,true);return}
   S=fresh(v,v===todayVault()&&!playedToday());S.order=shuffle(ident());setLocks();beginLock()}
-function home(){clearInterval(tick);S=fresh();setLocks();render()}
 const earned=l=>l.ans.length?TIERS[LOCKS[S.i].tier(l.ans[l.ans.length-1])].v*MULT[l.ans.length]:0;
 const total=()=>S.locks.reduce((t,l)=>t+l.pay,0);
 
@@ -285,20 +288,16 @@ function render(){
   window.claude?.hot?.snapshot?.(()=>S);keepRun();
   $('total').textContent=money(total());
   // No links to tap by accident while a lock's clock is running.
-  $('foot').hidden=S.phase!=='intro'&&S.phase!=='end';
-  $('tag').textContent=S.phase==='intro'?'Day '+(dayNo()+1):vaultName()+(S.scored?", today's heist":S.pack?'':', practice');
-  $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&S.phase!=='intro'&&S.phase!=='end'?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
+  $('foot').hidden=!idle();$('b-logo').disabled=!idle();document.body.dataset.phase=S.phase;
+  $('tag').textContent=browsing()?'Day '+(dayNo()+1):vaultName()+(S.scored?", today's heist":S.pack?'':', practice');
+  $('pips').innerHTML=S.locks.map((l,k)=>'<li class="'+(l.status||(k===S.i&&!idle()?'now':''))+'" aria-label="Lock '+(k+1)+(l.status?', '+l.status:'')+'">'+(l.status==='won'?l.ans.length+'x':l.status==='alarm'?'!':l.status==='miss'?'0':l.status==='key'?'key':k+1)+'</li>').join('');
   const c=$('card'),l=S.locks[S.i],L=LOCKS[S.i],keys=held('key');let h='';
   if(S.phase==='intro'){
-    const tv=todayVault(),done=playedToday();let pick='';
-    for(let k=0;k<SETS.length;k++)if(canPractice(k))pick+='<button class="plain" data-v="'+k+'" aria-label="Practice vault '+(k+1)+'">'+(k+1)+(k===tv?'*':'')+'</button>';
-    h=inviteCard()+'<p class="eyebrow">Tonight\'s job, vault '+(tv+1)+'</p><h2>Seven locks. Name what nobody else would.</h2>'
-    +'<ol class="rules"><li>Each lock asks for one answer. You get '+SECS+' seconds. Rarer answers are worth more, from Tin at $10,000 to Diamond at $100,000.</li>'
-    +'<li>After a good answer, bank the loot or turn the lock again. A second turn pays 1.5x and a third pays 2x.</li>'
-    +'<li>Each new answer must be rarer than your last. Miss and the alarm trips, and you keep only half.</li>'
-    +'<li>So start common on purpose, then climb.</li></ol>'
-    +(done?'<p class="verdict good">Today\'s heist is done. A new vault opens at midnight.</p>':'<button class="go" id="b-start">Start today\'s heist</button>')+streakPanel(store.get(),dayNo())+sharePanel()+friendsPanel()+boardPanel()
-    +'<div class="shop"><p class="eyebrow">Practice a vault</p>'+(pick?'<div class="vrow">'+pick+'</div><p class="note">Practice runs add nothing to your bank and cannot use tools.'+(done?' The star marks today\'s vault.':'')+' Each vault opens here once its day is over.</p>':'<p class="note">Finish today\'s heist and its vault opens here for practice.</p>')+'</div>'+shop()+packPanel()+accountPanel();
+    h=landingCard();
+  }else if(S.phase==='menu'){
+    h=menuCard();
+  }else if(S.phase==='room'){
+    h=roomCard();
   }else if(S.phase==='end'){
     const st=store.get();let rows='';S.locks.forEach((x,k)=>{const LL=LOCKS[k];rows+='<tr><td>'+esc(LL.q.replace(/^Name an? /,''))+'<br><span class="note">Rarest: '+LL.names.slice(-3).reverse().map(esc).join(', ')+'</span></td><td>'+money(x.pay)+'</td></tr>'});
     h=inviteCard()+'<p class="eyebrow">Heist over</p><h2>You got away with '+money(total())+'</h2><p class="note">A perfect heist is '+money(MAXLOOT)+'. Your best so far is '+money(st.best||total())+', over '+(st.heists||1)+' heist'+((st.heists||1)===1?'':'s')+'. '+(S.scored?'The loot is in your bank.':'This was '+(S.pack?vaultName():'a practice run on vault '+(S.v+1))+', so nothing went into your bank.')+'</p>'
@@ -330,14 +329,14 @@ function render(){
   }
   c.innerHTML=h;
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
-  on('b-start',()=>startHeist(todayVault()));on('b-home',home);
-  c.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>startHeist(+b.dataset.v));
+  $('b-logo').onclick=home;
+  if(S.phase==='intro')wireLanding();
   on('b-bank',bank);on('b-turn',beginLock);on('b-key',()=>useKey(true));on('b-nokey',()=>useKey(false));on('b-next',next);on('b-pick',()=>usePick(true));on('b-nopick',()=>usePick(false));on('b-scope',useScope);on('b-watch',useWatch);
   c.querySelectorAll('[data-tool],[data-dial]').forEach(b=>b.onclick=shopClick);
   wireShare();wireBoard();
-  wireAccount();wireFriends();wireStore();
+  wireAccount();wireFriends();wireStore();wireMenu();
   const f=$('f');if(f){f.onsubmit=e=>{e.preventDefault();submit($('answer').value)};$('answer').focus()}
-  else{const b=c.querySelector('button');if(b&&S.phase!=='intro')b.focus()}
+  else{const b=c.querySelector('button');if(b&&!browsing())b.focus()}
   polish();countPlay();
 }
 function start(d,kept=false){S=d&&d.phase&&!d.pack&&Array.isArray(d.locks)&&d.locks.length===7&&d.used&&SETS[d.v]?d:fresh();setLocks();initPolish();render();

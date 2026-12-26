@@ -87,7 +87,7 @@ async function sync(){
 function queueSync(){if(!accountsOn()||!link.get())return;clearTimeout(acct.timer);acct.timer=setTimeout(sync,400)}
 function say(msg,bad=false){acct.msg=msg;acct.bad=bad}
 // Never redraw in the middle of a lock: it would wipe a half-typed answer.
-function refresh(){if(S&&(S.phase==='intro'||S.phase==='end'))render()}
+function refresh(){if(S&&idle())render()}
 
 /* ---- Account panel ---- */
 async function act(fn){if(acct.busy)return;acct.busy=true;say('Working…');refresh();

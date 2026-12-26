@@ -27,7 +27,7 @@ async function loadFriends(){
     if(!d.me&&ran&&(d.friends.length||L.invited)&&viewKey()===key)d=await rpc('share',{code:L.code,day:ran.day,run:ran.run,vault:ran.v,answers:answersFor(ran)});
     if(viewKey()!==key)return;
     friends.data=d}
-  catch(e){if(!friends.data)friends.msg='Could not load your friends. They will be back when you reconnect.'}
+  catch(e){if(!friends.data&&$('friendsbox'))friends.msg='Could not load your friends. They will be back when you reconnect.'}
   drawFriends()}
 async function loadInvite(){const token=pending.get();if(!token)return;
   try{friends.from=await rpc('invite_from',{token});if(!friends.from){pending.set(null);friends.msg='That invite link no longer works. Ask your friend for a new one.'}}catch(e){}
@@ -60,15 +60,17 @@ const labelFriend=label=>friendAct(async()=>{await rpc('label',{code:link.get().
 /* ---- Drawing. Only these two boxes are redrawn, so a half-typed safe code elsewhere is left alone. ---- */
 const inviteCard=()=>'<div id="invitebox">'+inviteHtml()+'</div>';
 function friendsPanel(){if(!accountsOn())return'';checkView();return'<div class="shop" id="friendsbox">'+friendsHtml()+'</div>'}
-function drawFriends(){checkView();if(!S||(S.phase!=='intro'&&S.phase!=='end'))return;
+function drawFriends(){checkView();if(!S||!idle())return;
   for(const[id,html]of[['invitebox',inviteHtml],['friendsbox',friendsHtml]]){const e=$(id);if(!e)continue;
     const typed=$('friend-label')?.value,had=e.contains(document.activeElement)&&document.activeElement.id;
     e.innerHTML=html();const i=$('friend-label');if(i&&typed!==undefined&&had==='friend-label')i.value=typed;
     if(had&&$(had))$(had).focus({preventScroll:true})}
   wireFriends()}
-function inviteHtml(){if(!friends.from||!accountsOn())return'';
+// Where the friends panel is not on screen, news about an invite shows here instead.
+function inviteHtml(){if(!accountsOn())return'';
+  if(!friends.from)return friends.msg&&(S.phase==='intro'||S.phase==='menu')?'<div class="invite"><p role="status">'+esc(friends.msg)+'</p></div>':'';
   return'<div class="invite"><p><b>'+esc(nameOf(friends.from))+'</b> wants to compare heists with you.</p><div class="row"><button class="go" id="b-accept"'+(friends.busy?' disabled':'')+'>Accept</button><button class="plain" id="b-noinvite">No thanks</button></div>'
-    +(link.get()?'':'<p class="note">This also saves your progress under a private safe code, shown further down.</p>')+'</div>'}
+    +(link.get()?'':'<p class="note">This also saves your progress under a private safe code, shown under My account.</p>')+'</div>'}
 const myAlias=()=>{const b=boardId(),a=store.get().alias;return b?alias(b.a,b.b):a?alias(...a.split('.')):'A friend'};
 function friendsHtml(){
   const d=friends.data,off=friends.busy?' disabled':'';let h='<p class="eyebrow">Friends</p>';
