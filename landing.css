@@ -1,0 +1,37 @@
+/* CrackR landing screen. Colours and fonts come from index.html, and [data-phase] on the body says which screen is up. */
+[data-phase=intro]{--floor:#12143a}
+[data-phase=intro] main{max-width:none;min-height:100dvh;padding:14px 0 0;gap:0;position:relative;overflow-x:clip}
+[data-phase=intro] :is(.loot,.pips,.tag){display:none}
+[data-phase=intro] header{justify-content:center;min-height:52px;align-items:center}
+[data-phase=intro] .mark{font-size:clamp(42px,min(9dvh,12vw),76px)}
+[data-phase=intro] .hud{position:absolute;z-index:1;right:14px;top:16px}
+#b-reel{position:absolute;z-index:1;left:14px;top:16px;width:40px;height:40px;padding:0;display:grid;place-items:center;background:var(--night-2);color:var(--paper);border-radius:50%;box-shadow:0 3px 0 var(--ink)}
+#b-reel svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+[data-phase=intro] .card{flex:1;background:none;color:inherit;border:0;border-radius:0;box-shadow:none;padding:0;gap:0}
+
+/* The scene is as wide as the screen allows while leaving room for the button below it. */
+#stage{position:relative;pointer-events:none;flex:none;align-self:center;width:max(260px,min(100vw,125dvh - 400px,900px));aspect-ratio:600/480;margin-top:auto;container-type:inline-size;font-family:var(--display)}
+#stage svg{display:block;overflow:visible}
+.l-layer{position:absolute;inset:0;width:100%;height:100%}
+#l-door{position:absolute;left:48.667%;top:30%;width:44%;height:57.917%;transform-origin:100% 50%;transform-style:preserve-3d}
+#l-door>div{position:absolute;inset:0;backface-visibility:hidden}
+#l-door .l-inside{transform:rotateY(180deg)}
+/* Gold light spilling out of the open safe. */
+#l-beam{position:absolute;left:-10%;top:-12%;width:160%;height:108.5%;background:radial-gradient(closest-side,rgba(255,201,60,.5),transparent);opacity:0}
+
+/* The floor carries on down the page, edge to edge. */
+.l-start{flex:1;background:var(--floor);padding:clamp(10px,2.4dvh,24px) 20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.l-start h2{font-size:clamp(25px,4.4dvh,36px)}
+.l-start p{color:#c3cbf0;text-wrap:balance}
+#b-begin{font-size:28px;padding:14px 30px;margin-top:8px;border-width:4px;border-radius:18px;box-shadow:0 6px 0 var(--ink),0 0 0 4px rgba(61,220,151,.25)}
+#b-begin:hover{filter:brightness(1.08)}
+#b-begin:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.l-start .invite{color:var(--ink);margin-top:12px;max-width:440px}.l-start .invite p{color:inherit}
+[data-phase=intro] footer{background:var(--floor);padding-bottom:8px}
+
+/* A phone on its side: the scene on the left, the button on the right. */
+@media (max-height:500px) and (min-width:560px){
+  [data-phase=intro] .card{flex-direction:row}
+  #stage{width:min(52vw,125dvh - 130px);align-self:flex-end}
+  .l-start{background:none;justify-content:center}
+}

@@ -70,8 +70,7 @@ function polish(){
   if(what==='miss'||what==='tool'||(what==='end'&&now.total))sound(what);
   if(what==='end'&&now.total)coinRain();
   if(what&&S.phase==='resolved')$('pips').children[S.i].classList.add('pop');
-  was=now;
-  if(first&&S.phase==='intro'&&!prefs.get().seenHelp&&!store.get().heists)openHelp()}
+  was=now}
 
 /* ---- Animations ---- */
 function replay(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true})}
@@ -112,14 +111,16 @@ const STEPS=[
     'After a good answer you can take the loot, or turn the lock again with a rarer one. A lock pays for your last answer, and up to three turns raise the multiplier.'],
   ()=>['Don\'t trip the alarm','<ol class="ladder"><li><span>Pineapple</span>'+chip(2)+'</li><li class="wrong"><span>Pepperoni</span><b>Too common!</b></li></ol>',
     'Each answer must be rarer than the one before. Miss, and you keep only half of what the lock held. Miss on your first turn and it pays nothing. So start common, then climb.']];
-let step=0;
-function openHelp(){step=0;drawHelp();$('help').showModal()}
-function drawHelp(){const d=$('help'),[title,show,text]=STEPS[step](),last=step===STEPS.length-1,canStart=S.phase==='intro'&&!playedToday();
+// With `then`, finishing or skipping goes straight on to it: the lesson came up because a new player pressed play.
+let step=0,after=null;
+function openHelp(then){step=0;after=typeof then==='function'?then:null;drawHelp();$('help').showModal()}
+function drawHelp(){const d=$('help'),[title,show,text]=STEPS[step](),last=step===STEPS.length-1,canStart=browsing()&&!playedToday();
   d.innerHTML='<div class="step" tabindex="-1" autofocus><p class="eyebrow">How to play, '+(step+1)+' of '+STEPS.length+'</p><h2 id="help-title">'+title+'</h2><div class="show">'+show+'</div><p>'+text+'</p></div>'
     +'<div class="dots" aria-hidden="true">'+STEPS.map((_,i)=>'<i class="'+(i===step?'on':'')+'"></i>').join('')+'</div>'
-    +'<div class="row"><button class="plain" type="button" id="h-back">'+(step?'Back':'Skip')+'</button><button class="go" type="button" id="h-next">'+(!last?'Next':canStart?'Start today\'s heist':'Got it')+'</button></div>';
-  $('h-back').onclick=()=>{if(step){step--;drawHelp()}else d.close()};
-  $('h-next').onclick=()=>{if(!last){step++;drawHelp()}else{d.close();if(canStart)startHeist(todayVault())}};
+    +'<div class="row"><button class="plain" type="button" id="h-back">'+(step?'Back':'Skip')+'</button><button class="go" type="button" id="h-next">'+(!last?'Next':after?'Start cracking':canStart?'Start today\'s heist':'Got it')+'</button></div>';
+  const finish=()=>{const then=after;d.close();if(then)then()};
+  $('h-back').onclick=()=>{if(step){step--;drawHelp()}else finish()};
+  $('h-next').onclick=()=>{if(!last){step++;drawHelp()}else if(after)finish();else{d.close();if(canStart)startHeist(todayVault())}};
   if(d.open)d.firstElementChild.focus()}
 
 function initPolish(){

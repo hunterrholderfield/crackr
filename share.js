@@ -70,13 +70,13 @@ async function makePic(r){const id=JSON.stringify(r);if(pic.id===id)return;
 const picFile=()=>new File([pic.blob],'crackr-result.png',{type:'image/png'});
 const canSharePic=()=>!!(pic.blob&&navigator.canShare&&navigator.canShare({files:[picFile()]}));
 function showPic(){const i=$('share-pic'),b=$('b-pic');if(!i||!pic.url)return;
-  i.src=pic.url;i.hidden=false;b.disabled=false;b.textContent=canSharePic()?'Share picture':'Save picture'}
+  i.src=pic.url;i.hidden=false;b.disabled=false;b.textContent=canSharePic()?'Share my result':'Save picture'}
 
 function sharePanel(){const r=shownRun();if(!r)return'';
   return'<img id="share-pic" class="sharepic" width="1200" height="630" alt="Picture of your result: '+money(runLoot(r.run))+'" hidden>'
-    +'<pre class="share" id="share">'+esc(shareText(r))+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-pic" disabled>Save picture</button></div>'}
+    +'<pre class="share" id="share" hidden>'+esc(shareText(r))+'</pre><button id="b-pic" disabled>Save picture</button><button class="quiet" id="b-copy">Copy as text</button>'}
 function wireShare(){const b=$('b-copy');if(!b)return;const r=shownRun();
-  b.onclick=()=>{countShare();navigator.clipboard.writeText(shareText(r)).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')};
+  b.onclick=()=>{countShare();navigator.clipboard.writeText(shareText(r)).then(()=>b.textContent='Copied',()=>{$('share').hidden=false;b.textContent='Select the text above to copy'})};
   $('b-pic').onclick=()=>{countShare();
     if(canSharePic()){navigator.share({files:[picFile()],text:shareText(r)}).catch(()=>{});return}
     const a=document.createElement('a');a.href=pic.url;a.download='crackr-result.png';a.click()};

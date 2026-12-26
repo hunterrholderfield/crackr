@@ -1,0 +1,53 @@
+/* The menu behind "Begin Cracking..." and its rooms. Colours and fonts come from index.html. */
+.logo{all:unset;cursor:pointer;border-radius:8px}
+.logo:focus-visible{outline:3px solid var(--diamond);outline-offset:4px}
+.logo:disabled{background:none;color:inherit;cursor:default}
+/* Loot and lock counters only mean something during a heist. */
+body:is([data-phase=intro],[data-phase=menu],[data-phase=room]) :is(.pips,header .loot){display:none}
+#card h2:focus{outline:none}
+h3{font-family:var(--display);font-weight:400;font-size:25px;line-height:1.1;margin:0;text-wrap:balance}
+
+/* On the menu each choice is its own card, so the big one is not one long page. */
+body[data-phase=menu] #card{background:none;border:0;box-shadow:none;padding:0;gap:18px;color:var(--paper)}
+#invitebox:empty{display:none}
+body[data-phase=menu] #invitebox{color:var(--ink)}
+.pick{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:16px;display:flex;flex-direction:column;gap:12px}
+.pick.daily{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 16px;background:var(--loot)}
+.pick.daily.done{background:var(--paper)}
+.pick.daily .eyebrow,.pick.daily .note{color:var(--ink)}
+.pick.daily h3{font-size:34px}
+.pick .words{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pick .wide{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
+.pick.slim{flex-direction:row;align-items:center;justify-content:space-between}
+.pick.slim button{flex:none}
+.big{font-size:24px;padding:14px 16px}
+.vaultdoor{width:104px;height:auto;display:block}
+.vaultdoor .wheel{transform-origin:60px 60px;animation:wheel 6s ease-in-out infinite}
+@keyframes wheel{0%,12%{transform:rotate(0)}35%,50%{transform:rotate(200deg)}75%,100%{transform:rotate(0)}}
+
+.picon{display:block;width:48px;height:48px;flex:none}
+.picon svg{display:block;width:100%;height:100%}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;padding:12px}
+.pack b{font-weight:400;font-size:20px;line-height:1.1;margin-top:4px}
+.pack span:last-child{font:500 15px/1.3 var(--body);letter-spacing:0;color:#4a4a63}
+.teaser{display:flex;gap:12px}
+.packhead{display:flex;align-items:center;gap:14px}
+.packhead .picon{width:64px;height:64px}
+
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rooms button{background:var(--night-2);color:var(--paper);text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px}
+.rooms b{font-weight:400}
+.rooms span{font:500 14px/1.3 var(--body);letter-spacing:0;color:#b9c2ee}
+
+.back{align-self:flex-start;font-size:16px;padding:8px 12px}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.doors button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 4px;background:var(--steel)}
+.doors b{font-weight:400;font-size:28px;line-height:1}
+.doors span{font:600 15px/1.3 var(--body);letter-spacing:0;font-variant-numeric:tabular-nums}
+.doors .cracked{background:var(--go)}
+/* A room has its own title, so the panel inside does not repeat it. */
+body[data-phase=room] #card>h2+.shop{border-top:0;padding-top:0}
+body[data-phase=room] #card>h2+.shop>.eyebrow:first-child{display:none}
+@media (max-width:360px){.vaultdoor{width:80px}.pick.daily h3{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.vaultdoor .wheel{animation:none}}
