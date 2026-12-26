@@ -1,7 +1,7 @@
 /* The menu behind "Begin Cracking..." and its rooms. Colours and fonts come from index.html. */
 .logo{all:unset;cursor:pointer;border-radius:8px}
 .logo:focus-visible{outline:3px solid var(--diamond);outline-offset:4px}
-.logo:disabled{cursor:default}
+.logo:disabled{background:none;color:inherit;cursor:default}
 /* Loot and lock counters only mean something during a heist. */
 body:is([data-phase=intro],[data-phase=menu],[data-phase=room]) :is(.pips,header .loot){display:none}
 #card h2:focus{outline:none}
