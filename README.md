@@ -29,6 +29,7 @@ The site runs on Cloudflare as a Worker named `crackr` that only serves static f
 - `wrangler.jsonc` is the setup Cloudflare reads. `.assetsignore` lists the files that stay unpublished, so add anything new that players should not be able to open.
 - Addresses lose their `.html`: `/stats.html` forwards to `/stats`, keeping anything after `?` or `#`.
 - `404.html` is shown for unknown addresses.
+- `_headers` stops Cloudflare adding its own Web Analytics script to the pages. The game has its own anonymous stats.
 - `crackr.io` is attached to the Worker in the Cloudflare dashboard, and a redirect rule there sends `www.crackr.io` to it.
 
 To see the site exactly as Cloudflare serves it, run `npx wrangler dev`.

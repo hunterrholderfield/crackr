@@ -1,0 +1,10 @@
+# no-transform stops Cloudflare adding its Web Analytics script to pages.
+# It also turns off compression, so scripts and styles keep the normal setting.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/*.js
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
