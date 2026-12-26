@@ -13,8 +13,9 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
 - `privacy.html`, `terms.html` and `legal.css` are the privacy policy and terms. Keep them in step with what the game stores and who receives it.
+- `stats.js` counts how far players get each day, and `stats.html` is the private page that shows the totals.
 - `og.png` is the preview shown when someone posts a crackr.io link.
-- `supabase/migrations/` holds the database behind accounts, the board, friends and the pack store. The game can only reach it through the `crackr_` functions.
+- `supabase/migrations/` holds the database behind accounts, the board, friends, the pack store and visitor stats. The game can only reach it through the `crackr_` functions.
 - `supabase/functions/stripe-webhook/` is where Stripe reports payments and refunds.
 
 ## Run it
@@ -83,3 +84,11 @@ delete from crackr.players where code_hash = crackr.hash_code('THE-CODE');
 ```
 
 The second also removes their friends, results, invite link and orders. For a board entry made without an account, find its row in `crackr.heists` by day, alias and loot.
+
+## Visitor stats
+
+`stats.js` reports the steps a player reaches: opened the game, started today's heist, finished each lock, practiced, shared. Each browser reports a step at most once a day. The database keeps one total per step per day in `crackr.stats`, with no visitor ids, so a person who plays on three days counts three times and the totals cannot be traced to anyone.
+
+The browser's own list of reported steps (`crackr.seen` in local storage) is never sent. Nothing is counted outside crackr.io, in automated browsers, or in browsers that send the Global Privacy Control signal. As with any public counter, someone determined could inflate the totals.
+
+`stats.html` needs a private key. To make one, or to replace a key that got out, run `select crackr.new_stats_key();` in the Supabase SQL editor and open `https://crackr.io/stats.html#THE-KEY`. The page remembers the key, and stops counting your own visits in that browser unless you tick the box at the bottom.

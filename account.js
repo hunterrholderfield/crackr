@@ -50,6 +50,7 @@ function mergeSaves(base,mine,theirs){
 /* ---- Talking to the server ---- */
 const accountsOn=()=>!!ACCOUNT_API.url;
 // link = {code, rev, base, sent}: the account this browser uses and the last save the server confirmed.
+// It also has invited:true once this browser has made a friend link (friends.js).
 const link={get(){try{return JSON.parse(localStorage.getItem('crackr.link'))}catch(e){return null}},
   set(v){try{v?localStorage.setItem('crackr.link',JSON.stringify(v)):localStorage.removeItem('crackr.link')}catch(e){}}};
 const acct={msg:'',bad:false,busy:false,confirm:null,timer:null};

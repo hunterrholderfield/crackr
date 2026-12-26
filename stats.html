@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>CrackR visitor stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1b1e4b;--ink:#0d0f2b;--paper:#fff4d6;--paper-2:#f3e3b5;--loot:#ffc93c;--alarm:#ff5a4e;--steel:#aab4e4;--soft:#4a4a63;--bar:#4a50c4;
+  --display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;--body:"Fredoka","Trebuchet MS","Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--paper);font:17px/1.4 var(--body)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:400 34px/1 var(--display);margin:0;color:var(--loot)}h1 span{color:var(--alarm)}
+header a{margin-left:auto;color:var(--steel)}
+h2{font:400 22px/1.1 var(--display);margin:0}
+p{margin:0}.note{font-size:15px;color:var(--soft)}#board>.note{color:var(--steel)}
+.card{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0;color-scheme:light}
+.ranges{display:flex;gap:8px;flex-wrap:wrap}
+button{font:400 17px var(--display);border:3px solid var(--ink);border-radius:12px;padding:8px 14px;background:#fff;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--loot)}
+:focus-visible{outline:3px solid #6fe3ff;outline-offset:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{gap:2px;padding:12px 14px}.tile b{font:600 32px/1.1 var(--body)}.tile span{font-weight:500}
+.step{display:grid;grid-template-columns:128px 1fr;align-items:center;gap:10px;font-size:15px;min-height:26px;border-radius:6px}
+.track{display:flex;align-items:center;gap:8px;min-width:0}.track i{height:18px;background:var(--bar);border-radius:0 4px 4px 0;flex:none}
+.track b{font-weight:600}
+.step:hover i,.col:hover i,.col:focus-visible i{background:#2f3490}
+.plot{display:grid;grid-template-columns:auto 1fr;gap:0 8px;font-size:13px;color:var(--soft)}
+.y{position:relative;height:180px;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}.y span{position:absolute;right:0;transform:translateY(50%)}
+.cols{position:relative;height:180px;display:flex;border-bottom:1px solid #8a8463}
+.grid{position:absolute;left:0;right:0;height:1px;background:#e3d5aa}
+.col{position:relative;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 1px}
+.col i{width:100%;max-width:24px;background:var(--bar);border-radius:4px 4px 0 0}
+.x{grid-column:2;display:flex;justify-content:space-between;padding-top:4px}
+#tip{position:fixed;z-index:2;pointer-events:none;background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-line;max-width:240px}
+#tip b{font-size:17px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:5px 8px;text-align:right;border-bottom:2px solid var(--paper-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+form{display:flex;gap:8px;flex-wrap:wrap}input[type=text]{flex:1 1 200px;min-width:0;font:inherit;padding:8px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+label{display:flex;gap:8px;align-items:center;color:var(--steel);font-size:15px}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,1fr)}.step{grid-template-columns:104px 1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Crack<span>R</span> stats</h1><a href="./">Play the game</a></header>
+  <section class="card" id="ask" hidden>
+    <h2>Enter your stats key</h2>
+    <form id="keyform"><input type="text" id="key" aria-label="Stats key" autocomplete="off" spellcheck="false"><button>Open</button></form>
+  </section>
+  <p id="status" role="status">Loading…</p>
+  <div id="board" hidden style="display:contents">
+    <div class="ranges" id="ranges" role="group" aria-label="Date range"></div>
+    <div class="tiles" id="tiles"></div>
+    <section class="card"><h2>Where players drop off</h2><p class="note" id="drop"></p><div id="funnel"></div></section>
+    <section class="card"><h2>Visitors each day</h2><div class="plot" id="daily"></div></section>
+    <section class="card"><h2>Day by day</h2><div class="scroll" tabindex="0" role="group" aria-label="Day by day table"><table id="table"></table></div></section>
+    <p class="note">A visitor is one browser on one day, so someone who plays on three days counts three times. Clearing a browser or switching device looks like a new visitor. Days follow each player's own clock, except new accounts, which use UTC.</p>
+    <label><input type="checkbox" id="self"> Count my own visits from this browser</label>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script src="account.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LAUNCH=new Date(2026,11,25),now=new Date();
+const today=Math.max(0,Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-LAUNCH)/864e5));
+const dateOf=(d,o={month:'short',day:'numeric'})=>new Date(2026,11,25+d).toLocaleDateString('en-US',o);
+const num=n=>n.toLocaleString('en-US'),pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+const el=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const mem={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const RANGES=[['Today',1],['7 days',7],['30 days',30],['90 days',90],['All time',Infinity]];
+const STEPS=[['visit','Opened game'],['start','Started heist'],...[1,2,3,4,5,6,7].map(k=>['lock'+k,k<7?'Lock '+k+' done':'Heist done'])];
+let data,range=7;
+
+/* Tooltips repeat what the labels and the table already show. */
+function tip(e,value,text){const show=ev=>{const t=$('tip'),r=e.getBoundingClientRect();t.replaceChildren(el('b',value),'\n'+text);t.hidden=false;
+    const x=ev.clientX||r.left+r.width/2,y=ev.clientY||r.top;
+    t.style.left=Math.max(8,Math.min(x+12,innerWidth-t.offsetWidth-8))+'px';t.style.top=Math.max(8,y-t.offsetHeight-12)+'px'};
+  e.onpointermove=show;e.onfocus=show;e.onpointerleave=e.onblur=()=>$('tip').hidden=true}
+
+function draw(){
+  $('tip').hidden=true;
+  const known=Object.keys(data.days).map(Number),first=known.length?Math.min(...known):today;
+  const from=Math.max(first,today-range+1),to=Math.max(today,...known),days=[];
+  for(let d=from;d<=to;d++)days.push({d,...data.days[d],posts:data.posts[d],accounts:data.accounts[d]});
+  const sum=k=>days.reduce((t,x)=>t+(x[k]||0),0),visits=sum('visit'),starts=sum('start'),done=sum('lock7');
+
+  $('ranges').replaceChildren(...RANGES.map(([n,r])=>{const b=el('button',n);b.setAttribute('aria-pressed',r===range);
+    b.onclick=()=>{range=r;draw();[...$('ranges').children].find(x=>x.textContent===n).focus()};return b}));
+  $('tiles').replaceChildren(...[['Visitors',num(visits),'one per person per day'],['New visitors',num(sum('new')),pct(sum('new'),visits)+' of visitors'],
+    ['Started heist',num(starts),pct(starts,visits)+' of visitors'],['Finished heist',num(done),pct(done,starts)+' of those who started']]
+    .map(([n,v,note])=>{const t=el('div','','card tile');t.append(el('span',n),el('b',v),el('p',note,'note'));return t}));
+
+  const flow=STEPS.map(([k,n])=>({n,v:sum(k)})),most=Math.max(1,...flow.map(s=>s.v));
+  $('funnel').replaceChildren(...flow.map((s,i)=>{const row=el('div','','step'),track=el('div','','track'),bar=el('i');
+    bar.style.width='calc((100% - 56px) * '+s.v/most+')';track.append(bar,el('b',num(s.v)));row.append(el('span',s.n),track);
+    tip(row,num(s.v),s.n+'\n'+pct(s.v,visits)+' of visitors'+(i?'\n'+pct(s.v,flow[i-1].v)+' of the step before':''));return row}));
+  let worst=null;for(let i=1;i<flow.length;i++){const a=flow[i-1],b=flow[i],lost=a.v?(a.v-b.v)/a.v:0;if(a.v>=20&&lost>0&&(!worst||lost>worst.lost))worst={a,b,lost}}
+  $('drop').textContent=worst?'Biggest drop: '+Math.round(worst.lost*100)+'% stopped between "'+worst.a.n+'" and "'+worst.b.n+'".'
+    :'The biggest drop will be named here once a step has at least 20 players.';
+
+  const top=Math.max(1,...days.map(x=>x.visit||0)),mag=10**Math.floor(Math.log10(top)),max=Math.max(2,[1,2,4,6,8,10].map(k=>k*mag).find(k=>k>=top));
+  const y=el('div','','y'),cols=el('div','','cols'),x=el('div','','x');
+  for(const f of[0,.5,1]){const t=el('span',num(max*f));t.style.bottom=f*100+'%';y.append(t);if(f){const g=el('div','','grid');g.style.bottom=f*100+'%';cols.append(g)}}
+  for(const v of days){const c=el('div','','col'),n=v.visit||0,label=dateOf(v.d,{weekday:'short',month:'short',day:'numeric'});c.tabIndex=0;c.setAttribute('role','img');
+    c.setAttribute('aria-label',label+': '+num(n)+' visitors');const bar=el('i');bar.style.height=n/max*100+'%';c.append(bar);
+    tip(c,num(n)+' visitor'+(n===1?'':'s'),label+'\n'+num(v.start||0)+' started, '+num(v.lock7||0)+' finished');cols.append(c)}
+  x.append(el('span',dateOf(from)));if(to>from)x.append(el('span',dateOf(to)));
+  $('daily').replaceChildren(y,cols,x);
+
+  const head=['Day','Visitors','New','Started','Finished','Practiced','Shared','On board','Accounts'],keys=['visit','new','start','lock7','practice','share','posts','accounts'];
+  const thead=el('thead'),tr=el('tr'),body=el('tbody');head.forEach(h=>{const t=el('th',h);t.scope='col';tr.append(t)});thead.append(tr);
+  for(const v of [...days].reverse()){const r=el('tr');r.append(el('td',dateOf(v.d)),...keys.map(k=>el('td',num(v[k]||0))));body.append(r)}
+  $('table').replaceChildren(thead,body)}
+
+async function load(key){
+  $('ask').hidden=true;$('status').hidden=false;$('status').textContent='Loading…';
+  try{data=await rpc('stats',{key})}
+  catch(e){$('status').textContent='Could not reach the server. Reload the page to try again.';return}
+  if(!data){mem.set('crackr.statskey',null);ask('That key does not work. It may have been replaced.');return}
+  // The first time this browser opens the page, stop counting its owner as a player.
+  if(!mem.get('crackr.statskey')){mem.set('crackr.statskey',key);mem.set('crackr.nostats','1')}
+  $('status').hidden=true;$('board').hidden=false;
+  $('self').checked=!mem.get('crackr.nostats');$('self').onchange=e=>mem.set('crackr.nostats',e.target.checked?null:'1');
+  draw()}
+function ask(why){$('ask').hidden=false;$('status').hidden=!why;$('status').textContent=why||''}
+$('keyform').onsubmit=e=>{e.preventDefault();const k=$('key').value.trim().replace(/^.*#/,'');if(k)load(k)};
+// The key arrives after the #, which browsers never send to a server. Take it out of the address bar once read.
+const given=location.hash.slice(1);if(given)history.replaceState(null,'',location.pathname);
+const key=given||mem.get('crackr.statskey');if(key)load(key);else ask();
+</script>
+</body>
+</html>

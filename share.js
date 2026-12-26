@@ -76,8 +76,8 @@ function sharePanel(){const r=shownRun();if(!r)return'';
   return'<img id="share-pic" class="sharepic" width="1200" height="630" alt="Picture of your result: '+money(runLoot(r.run))+'" hidden>'
     +'<pre class="share" id="share">'+esc(shareText(r))+'</pre><div class="row"><button id="b-copy">Copy result</button><button class="plain" id="b-pic" disabled>Save picture</button></div>'}
 function wireShare(){const b=$('b-copy');if(!b)return;const r=shownRun();
-  b.onclick=()=>navigator.clipboard.writeText(shareText(r)).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy');
-  $('b-pic').onclick=()=>{
+  b.onclick=()=>{countShare();navigator.clipboard.writeText(shareText(r)).then(()=>b.textContent='Copied',()=>b.textContent='Select the text above to copy')};
+  $('b-pic').onclick=()=>{countShare();
     if(canSharePic()){navigator.share({files:[picFile()],text:shareText(r)}).catch(()=>{});return}
     const a=document.createElement('a');a.href=pic.url;a.download='crackr-result.png';a.click()};
   showPicFor(r)}
