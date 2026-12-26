@@ -13,6 +13,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
 - `stats.js` counts how far players get each day, and `stats.html` is the private page that shows the totals.
+- `tools/rarity.js` reorders the answer lists by what players really answer. It is run by hand and is not part of the game.
 - `og.png` is the preview shown when someone posts a crackr.io link.
 - `supabase/migrations/` holds the database behind accounts, the board, friends, the pack store and visitor stats. The game can only reach it through the `crackr_` functions.
 - `supabase/functions/stripe-webhook/` is where Stripe reports payments and refunds.
@@ -80,3 +81,17 @@ If a player loses their safe code, find their payment in Stripe, take its client
 The browser's own list of reported steps (`crackr.seen` in local storage) is never sent. Nothing is counted outside crackr.io, in automated browsers, or in browsers that send the Global Privacy Control signal. As with any public counter, someone determined could inflate the totals.
 
 `stats.html` needs a private key. To make one, or to replace a key that got out, run `select crackr.new_stats_key();` in the Supabase SQL editor and open `https://crackr.io/stats.html#THE-KEY`. The page remembers the key, and stops counting your own visits in that browser unless you tick the box at the bottom.
+
+## Rarity from real answers
+
+The order of each answer list, and so its tiers, began as an estimate. To replace it with what players do, `stats.js` reports the first good answer a player gives at each lock of today's heist. The database keeps one total per answer per day in `crackr.answers`, with no visitor ids. It holds fingerprints of the prompt and the listed answer, never typed text. The same browsers are left out as for visitor stats, and so are practice runs and answers given after using the stethoscope.
+
+Only first answers count because the rules push later ones toward the rare end: in simulated games, counting every turn made the order worse than the estimate.
+
+Nothing changes in the game by itself, so all players of a day see the same tiers and nobody can shift them by sending false counts. To update the lists:
+
+1. Run `select crackr.answer_totals();` in the Supabase SQL editor and save the result as `totals.json`. To leave out days that look tampered with, delete them from `crackr.answers` first.
+2. Run `node tools/rarity.js totals.json` to see which answers would change tier. Add `--write` to reorder `vaults.js`.
+3. Check the changes, then publish them like any other edit. Avoid a vault that is being played that day, since a heist in progress remembers answers by position.
+
+A list is left alone until 100 players have answered it, and the current order still counts after that. In simulations a poor estimate clearly improved from about 300 players per list, while a good one needed 1,000 or more. Rewording a prompt starts its count again, as does renaming an answer without keeping the old name as an alias.
