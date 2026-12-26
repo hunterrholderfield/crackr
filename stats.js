@@ -24,3 +24,12 @@ function countPlay(){
   if(!S.scored)return S.phase==='answer'?count(dayNo(),['visit','practice']):undefined;
   count(S.day,['visit','start',...S.locks.filter(l=>l.status).map((_,k)=>'lock'+(k+1))])}
 const countShare=()=>count(dayNo(),['visit','share']);
+
+// Which answer players open each lock with, so that rarity can come from real play (tools/rarity.js). Only the first turn
+// counts, because later ones must be rarer than the last. The answer is one from the list, never the typed text, and
+// it and the prompt are sent as short fingerprints of their names, so the server never holds any wording.
+const answerId=s=>{let h=0x811c9dc5;for(const c of norm(s))h=Math.imul(h^c.charCodeAt(0),0x01000193);return(h>>>0).toString(16).padStart(8,'0')};
+function countAnswer(L,l){
+  // Practice is replayed knowing the list, and the stethoscope gives an answer away.
+  if(!statsOn()||!S.scored||l.ans.length!==1||l.hint!==undefined)return;
+  rpc('count_answer',{day:S.day,prompt:answerId(L.q),answer:answerId(L.names[l.ans[0]])}).catch(()=>{})}

@@ -259,7 +259,7 @@ function submit(raw){const L=LOCKS[S.i],l=S.locks[S.i],idx=match(L,raw);if(!norm
     else if(canUse('key'))S.phase='alarm';
     else{l.status='alarm';l.pay=earned(l)/2;S.phase='resolved'}
     render();$('card').classList.add('shake');setTimeout(()=>$('card').classList.remove('shake'),600);return}
-  l.ans.push(idx);S.spin++;
+  l.ans.push(idx);S.spin++;countAnswer(L,l);
   if(l.ans.length===3){l.status='won';l.pay=earned(l);l.msg='Three turns. The lock is wide open.';S.phase='resolved'}else S.phase='decide';
   render()}
 function bank(){const l=S.locks[S.i];l.status='won';l.pay=earned(l);l.msg='Banked.';S.phase='resolved';render()}
