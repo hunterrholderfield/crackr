@@ -24,7 +24,7 @@ async function loadFriends(){
   const L=link.get(),key=viewKey();if(!accountsOn()||!L)return;
   try{let d=await rpc('friends',{code:L.code,day:friendDay()});
     const ran=savedRun();
-    if(!d.me&&ran&&d.friends.length&&viewKey()===key)d=await rpc('share',{code:L.code,day:ran.day,run:ran.run,vault:ran.v,answers:answersFor(ran)});
+    if(!d.me&&ran&&(d.friends.length||L.invited)&&viewKey()===key)d=await rpc('share',{code:L.code,day:ran.day,run:ran.run,vault:ran.v,answers:answersFor(ran)});
     if(viewKey()!==key)return;
     friends.data=d}
   catch(e){if(!friends.data)friends.msg='Could not load your friends. They will be back when you reconnect.'}
@@ -48,7 +48,9 @@ const acceptInvite=()=>friendAct(async()=>{
     gone:'That invite link no longer works. Ask your friend for a new one.',full:'One of you already has 50 friends, which is the most allowed.'}[r.status];
   pending.set(null);friends.from=null;await loadFriends()});
 const makeInvite=()=>friendAct(async()=>{const code=await ready();
-  friends.invite=location.origin+location.pathname+'?friend='+await rpc('invite',{code});await loadFriends()});
+  friends.invite=location.origin+location.pathname+'?friend='+await rpc('invite',{code});
+  // From now on results are shared even with no friends yet, so whoever accepts sees today's heist at once.
+  await locked(()=>link.set({...link.get(),invited:true}));await loadFriends()});
 const newInvite=()=>friendAct(async()=>{
   friends.invite=location.origin+location.pathname+'?friend='+await rpc('invite',{code:link.get().code,replace:true});friends.msg='New link made. The old one no longer works.'});
 const removeFriend=id=>friendAct(async()=>{await rpc('unfriend',{code:link.get().code,friend:id});friends.open=null;friends.confirm=false;await loadFriends()});
@@ -108,6 +110,8 @@ function wireFriends(){const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
   document.querySelectorAll('[data-friend]').forEach(b=>b.onclick=()=>{friends.open=friends.open===b.dataset.friend?null:b.dataset.friend;friends.confirm=false;drawFriends()});
   on('b-unfriend',()=>{if(friends.confirm)removeFriend(friends.open);else{friends.confirm=true;drawFriends()}})}
 function initFriends(){if(!accountsOn())return;
+  // Offer the board the name friends already know.
+  if(/^\d+\.\d+$/.test(store.get().alias||''))bd.offer=store.get().alias.split('.').map(Number);
   const u=new URL(location.href),t=u.searchParams.get('friend');
   if(t){pending.set(t);u.searchParams.delete('friend');history.replaceState(null,'',u)}
   loadInvite();document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadFriends()})}
