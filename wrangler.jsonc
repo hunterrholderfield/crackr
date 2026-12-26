@@ -1,0 +1,15 @@
+{
+  // Cloudflare serves the repo's root folder as a static site. There is no Worker code and no build step.
+  // The name must match the Worker's name in the Cloudflare dashboard, or deploys fail.
+  "name": "crackr",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Lets Cloudflare build a preview of each branch. Without this block, those builds fail.
+  "preview_urls": true,
+  "previews": {},
+  "assets": {
+    // .assetsignore lists the files that are not published.
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}
