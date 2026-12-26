@@ -82,8 +82,8 @@ To open the store:
 
 1. Run `20261225233000_vault_pack_store.sql` on the Supabase project.
 2. In Stripe, make a product and a payment link for each pack. After payment, redirect to `https://crackr.io/?paid`.
-3. Deploy the `stripe-webhook` function with JWT verification off. In Stripe, add a webhook to its address for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`, and save its signing secret in Supabase as `STRIPE_WEBHOOK_SECRET`.
-4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in Stripe's test mode first.
+3. Deploy the `stripe-webhook` function with JWT verification off. In Stripe, add a webhook to its address for `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded` with the snapshot payload, and save its signing secret in Supabase as `STRIPE_WEBHOOK_SECRET`.
+4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in a Stripe sandbox first: an order can be made and paid while the pack is still inactive, so players never see the test. A sandbox and the live account have different signing secrets and link ids.
 
 If a player loses their safe code, find their payment in Stripe, take its client reference ID, and move the order to their new code: `update crackr.orders set code_hash = crackr.hash_code('NEW-CODE') where ref = 'the-reference-id';`
 
