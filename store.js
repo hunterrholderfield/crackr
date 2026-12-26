@@ -35,7 +35,7 @@ const packBest={get(){try{return JSON.parse(localStorage.getItem('crackr.packs')
 function packPanel(){
   if(!packs.list.length&&!packs.msg)return'';
   const code=myCode(),off=packs.busy?' disabled':'';
-  let h='<div class="shop"><p class="eyebrow">Vault packs</p><p class="note">Extra vaults, bought once and yours to replay. The daily heist is always free, and packs add nothing to your bank.</p>'
+  let h='<div class="shop"><p class="eyebrow">Vault packs</p><p class="note">Extra vaults, bought once and yours to replay. The daily heist is always free, and packs add nothing to your bank. Prices are in US dollars. See the <a href="terms.html">terms</a>, including <a href="terms.html#refunds">refunds within 14 days</a>.</p>'
     +(code||packs.list.every(p=>p.owned)?'':'<p class="note">To buy one, first press "Save my progress" below. Packs belong to your safe code.</p>');
   for(const p of packs.list){const n=p.count+' vault'+(p.count===1?'':'s'),open=p.owned&&packs.open===p.id&&packs.vaults[p.id];
     h+='<div class="item"><div><b>'+esc(p.name)+'</b><br><span class="note">'+esc(p.blurb)+' '+n+'. '+(p.owned?'Yours to keep.':esc(p.price)+'.')+'</span></div>'

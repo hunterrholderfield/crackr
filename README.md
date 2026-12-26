@@ -12,6 +12,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `share.js` makes the shareable result: the text and the picture.
 - `board.js` holds the daily top heists board and the word lists for player aliases.
 - `friends.js` holds invite links and the friends panel.
+- `privacy.html`, `terms.html` and `legal.css` are the privacy policy and terms. Keep them in step with what the game stores and who receives it.
 - `stats.js` counts how far players get each day, and `stats.html` is the private page that shows the totals.
 - `tools/rarity.js` reorders the answer lists by what players really answer. It is run by hand and is not part of the game.
 - `og.png` is the preview shown when someone posts a crackr.io link.
@@ -85,6 +86,17 @@ To open the store:
 4. Add a row to `crackr.products` with the vaults, the link's URL and its `plink_` id, then set `active` to true. Try it in Stripe's test mode first.
 
 If a player loses their safe code, find their payment in Stripe, take its client reference ID, and move the order to their new code: `update crackr.orders set code_hash = crackr.hash_code('NEW-CODE') where ref = 'the-reference-id';`
+
+## Deleting a player's data
+
+The privacy policy promises this on request. The player sends their safe code; run both lines in this order, since the second removes the save that names their board entries:
+
+```sql
+delete from crackr.heists where player_hash = (select crackr.hash_player(split_part(save->>'board', '.', 1)) from crackr.players where code_hash = crackr.hash_code('THE-CODE'));
+delete from crackr.players where code_hash = crackr.hash_code('THE-CODE');
+```
+
+The second also removes their friends, results, invite link and orders. For a board entry made without an account, find its row in `crackr.heists` by day, alias and loot.
 
 ## Visitor stats
 

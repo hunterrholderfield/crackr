@@ -1,0 +1,21 @@
+/* The privacy and terms pages: the game's night sky and paper card, set for reading. */
+:root{--night:#1b1e4b;--night-2:#262a66;--ink:#0d0f2b;--paper:#fff4d6;--paper-2:#f3e3b5;--loot:#ffc93c;--alarm:#ff5a4e;--steel:#8f9bd1;--diamond:#6fe3ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--paper);font-family:"Fredoka","Trebuchet MS","Segoe UI",sans-serif;font-size:17px;line-height:1.55}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.mark{font-family:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-size:36px;line-height:1;color:var(--loot);text-shadow:3px 3px 0 var(--ink);text-decoration:none}
+.mark span{color:var(--alarm)}
+header a:not(.mark),footer a{color:var(--paper)}
+article{background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:20px}
+article a{color:#2b3fae}
+h1,h2{font-family:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance}
+h1{font-size:34px;margin:0 0 4px}
+h2{font-size:23px;margin:28px 0 8px}
+p,ul{margin:0 0 12px}
+ul{padding-left:22px}
+li{margin-bottom:6px}
+.date{font-size:15px;color:#4a4a63}
+.short{background:var(--paper-2);border-radius:12px;padding:12px 14px}
+footer{margin-top:20px;font-size:15px;text-align:center}
+a:focus-visible{outline:3px solid var(--diamond);outline-offset:2px}
