@@ -1,6 +1,6 @@
 # CrackR
 
-A daily trivia heist that runs in the browser. You crack a seven-lock vault by naming answers most people would not think of. Rarer answers pay more loot, and after each answer you bank it or turn the lock again with a rarer one.
+A daily trivia heist that runs in the browser. You crack a seven-lock vault by naming answers most people would not think of. Rarer answers pay more loot, and after each answer you bank it or turn the lock again with another one.
 
 ## Files
 
@@ -40,7 +40,13 @@ To see the site exactly as Cloudflare serves it, run `npx wrangler dev`.
 
 ## How scoring works
 
-Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
+Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock takes up to three answers:
+
+- A rarer answer lifts the lock to that answer's value times 1, 1.5 or 2 for the first, second or third turn.
+- A more common answer is never penalized. It adds half its value to what the lock holds. Diamond then Tin holds $105,000.
+- A wrong or repeated answer after the first turn trips the alarm, and the lock pays half of what it held. On the first turn it pays nothing.
+
+`holds` in `index.html` and `crackr.run_loot` in the database both work this out, so change them together.
 
 Small typos are forgiven, with two limits: an answer that exactly names something else in the game is never read as a typo (Australia is not a misspelt Austria), and numbers must match. If a common misspelling is also a real name, add it as an alias in `vaults.js`, as with Columbia for Colombia.
 
@@ -113,7 +119,7 @@ The browser's own list of reported steps (`crackr.seen` in local storage) is nev
 
 The order of each answer list, and so its tiers, began as an estimate. To replace it with what players do, `stats.js` reports the first good answer a player gives at each lock of today's heist. The database keeps one total per answer per day in `crackr.answers`, with no visitor ids. It holds fingerprints of the prompt and the listed answer, never typed text. The same browsers are left out as for visitor stats, and so are practice runs and answers given after using the stethoscope.
 
-Only first answers count because the rules push later ones toward the rare end: in simulated games, counting every turn made the order worse than the estimate.
+Only first answers count because the bigger payouts push later ones toward the rare end: in simulated games, counting every turn made the order worse than the estimate.
 
 Nothing changes in the game by itself, so all players of a day see the same tiers and nobody can shift them by sending false counts. To update the lists:
 
