@@ -24,10 +24,10 @@ async function fromStripe(body: string, header: string, secret: string) {
 }
 
 async function rpc(name: string, args: unknown): Promise<boolean> {
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const key = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).default;
   const r = await fetch(Deno.env.get('SUPABASE_URL') + '/rest/v1/rpc/' + name, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key },
+    headers: { 'Content-Type': 'application/json', apikey: key },
     body: JSON.stringify(args),
   });
   if (!r.ok) throw new Error(name + ' failed: ' + r.status + ' ' + await r.text());
