@@ -7,7 +7,7 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 - `index.html` is the whole game: layout, styles and logic. There is no build step.
 - `vaults.js` holds the content: twenty-eight vaults of seven prompts, played one a day in order, each with an answer list ordered from most common to rarest.
 - `account.js` holds streaks and saved accounts. `ACCOUNT_API` at the top of the file points at the Supabase project; empty its URL to hide accounts.
-- `landing.js` and `landing.css` are the front page: a looping cartoon of a safe being cracked, drawn in code (`drawHeist(t)` draws any moment of it), and the "Begin Cracking..." button, which calls `openMenu()`.
+- `landing.js` and `landing.css` are the front page: a looping cartoon of a safe being cracked in a bank full of lasers and cameras, drawn in code (`drawHeist(t)` draws any moment of it), and the "Begin Cracking..." button, which calls `openMenu()`.
 - `menu.js` and `menu.css` are the menu behind that button: today's heist, the player's packs, and a room each for old vaults, the item shop, top heists, friends, the pack store and the account.
 - The heist screens, end screen and item shop are in `index.html`. The menu and rooms place them.
 - `polish.js` and `polish.css` hold the sound effects, animations and the how-to-play screen. `polish()` runs after every redraw and works out what just happened. Sounds are generated in the browser, so there are no audio files.

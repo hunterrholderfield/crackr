@@ -6,14 +6,42 @@ const REEL=12, REEL_STILL=8.2, SCENE_W=600;
 const REEL_ANSWERS=[['Pepperoni',0],['Pineapple',2],['Artichoke',4]];
 const reel={t:0,paused:null,last:0,frame:0};
 
-/* ---- Artwork, in a 600 by 480 scene with the floor at 462 ---- */
-const FLOOR=462, SPOT=185, KNOB={x:424,y:309};
+/* ---- Artwork, in a scene 600 wide with the floor at 462 ---- */
+const FLOOR=462, TRIP=254, SPOT=185, KNOB={x:424,y:309};
 const limb=(id,w,fill,stripes)=>'<g id="'+id+'" fill="none" stroke-linecap="round"><path stroke="var(--ink)" stroke-width="'+(w+12)+'"/><path stroke="'+fill+'" stroke-width="'+w+'"/>'
   +(stripes?'<path stroke="var(--night)" stroke-width="'+w+'" stroke-linecap="butt" stroke-dasharray="9 11"/>':'')+'</g>';
 const bar=(x,y)=>'<path d="M'+x+' '+(y+22)+'l8-22h34l8 22z" fill="var(--loot)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>';
 const sack='<path d="M-14 -62Q-48 -44 -44 -14Q-42 0 -24 0H24Q42 0 44 -14Q48 -44 14 -62Z" fill="#c9965b" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"/><path d="M-14 -62L-22 -78Q0 -70 22 -78L14 -62Z" fill="#c9965b" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"/><path d="M-15 -62H15" stroke="var(--alarm)" stroke-width="8" stroke-linecap="round"/><text y="-17" font-size="36" text-anchor="middle" fill="var(--ink)">$</text>';
-const SCENE_BACK='<svg class="l-layer" viewBox="0 0 600 480" aria-hidden="true">'
-  +'<rect x="-3000" y="'+FLOOR+'" width="6600" height="30" fill="var(--floor)"/><path d="M-3000 '+FLOOR+'H3600" stroke="var(--ink)" stroke-width="7"/>'
+/* ---- The bank around the safe. It carries on past both edges, so any width of screen is filled. ---- */
+const VIEW='0 -60 600 560';
+const column=x=>'<g transform="translate('+x+')"><rect x="-32" y="20" width="64" height="420" fill="#4a52a3" stroke="var(--ink)" stroke-width="6"/><path d="M-14 44V418M2 44V418M18 44V418" stroke="#363d85" stroke-width="6" stroke-linecap="round"/><path d="M-24 44V418" stroke="#6a73c4" stroke-width="5" stroke-linecap="round"/>'
+  +'<path d="M-46 -4H46L34 26H-34Z M-34 414H34L46 442V462H-46V442Z" fill="#5a63b8" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round"/></g>';
+const teller=(x,n)=>'<g transform="translate('+x+')"><path d="M-92 330V150A92 92 0 0 1 92 150V330Z" fill="#141743" stroke="var(--ink)" stroke-width="7"/><path d="M-62 326V92M-31 326V66M0 326V58M31 326V66M62 326V92" stroke="#c9973a" stroke-width="7"/><path d="M-92 330V150A92 92 0 0 1 92 150V330Z" fill="none" stroke="#c9973a" stroke-width="6"/>'
+  +'<rect x="-66" y="176" width="132" height="40" rx="9" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="6"/><text y="205" font-size="24" text-anchor="middle" fill="var(--ink)">TELLER '+n+'</text></g>';
+const sideBay=(x,n)=>'<g transform="translate('+x+')">'+teller(-160,n)+teller(140,n+1)
+  +'<rect x="-330" y="326" width="640" height="26" rx="6" fill="#a8703f" stroke="var(--ink)" stroke-width="6"/><rect x="-316" y="352" width="612" height="110" fill="#74452a" stroke="var(--ink)" stroke-width="6"/><path d="M-290 374H-170V440H-290ZM-140 374H-20V440H-140ZM10 374H130V440H10ZM160 374H280V440H160Z" fill="none" stroke="#5a331f" stroke-width="7"/></g>';
+const rays=[30,60,90,120,150].map(a=>'M300 -84L'+(300+250*Math.cos(a*Math.PI/180)).toFixed()+' '+(-84-250*Math.sin(a*Math.PI/180)).toFixed()).join('');
+const HALL='<svg class="l-layer" viewBox="'+VIEW+'" aria-hidden="true"><defs>'
+  +'<pattern id="l-boxes" x="-68" y="6" width="54" height="42" patternUnits="userSpaceOnUse"><rect width="54" height="42" fill="#1d2158"/><rect x="3" y="3" width="48" height="36" rx="5" fill="#343b86"/><path d="M8 8H46" stroke="#4a52a3" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="24" r="5" fill="#1d2158"/><path d="M27 24V31" stroke="#1d2158" stroke-width="4" stroke-linecap="round"/></pattern>'
+  +'<pattern id="l-tiles" x="0" y="462" width="120" height="38" patternUnits="userSpaceOnUse"><rect width="120" height="38" fill="#2b306f"/><path d="M0 0H60L40 38H-20ZM120 0H180L160 38H100Z" fill="#3b428c"/></pattern></defs>'
+  // Above: a moonlit fanlight window in a dark upper wall, seen on tall screens.
+  +'<rect x="-3000" y="-1500" width="6600" height="1500" fill="#1b1e4b"/>'
+  +[-790,0,790].map(x=>'<g transform="translate('+x+')"><path d="M50 -84A250 250 0 0 1 550 -84Z" fill="#3a47a0" stroke="var(--ink)" stroke-width="12"/><circle cx="140" cy="-150" r="30" fill="var(--paper)" opacity=".85"/><path d="'+rays+'M190 -84A110 110 0 0 1 410 -84" stroke="var(--ink)" stroke-width="7" fill="none"/></g>').join('')
+  +'<rect x="-3000" y="0" width="6600" height="462" fill="#232763"/><rect x="-70" y="0" width="740" height="426" fill="url(#l-boxes)"/><rect x="-70" y="420" width="740" height="42" fill="#4a52a3" stroke="var(--ink)" stroke-width="6"/>'
+  +sideBay(-490,1)+sideBay(1090,3)+sideBay(-1280,5)+sideBay(1880,7)+[-1675,-885,-95,695,1485,2275].map(column).join('')
+  // The name over the hall.
+  +'<rect x="-3000" y="-66" width="6600" height="62" fill="#4a52a3" stroke="var(--ink)" stroke-width="7"/><path d="M-3000 -14H3600" stroke="#6a73c4" stroke-width="9" stroke-dasharray="16 14"/>'
+  +[-790,0,790].map(x=>'<text x="'+(300+x)+'" y="-27" font-size="35" letter-spacing="5" text-anchor="middle" fill="var(--loot)" stroke="var(--ink)" stroke-width="7" paint-order="stroke">FIRST BANK OF LOOT</text>').join('')
+  +'<rect x="-3000" y="462" width="6600" height="40" fill="url(#l-tiles)"/><path d="M-3000 462H3600M-3000 502H3600" stroke="var(--ink)" stroke-width="7"/><ellipse cx="424" cy="466" rx="176" ry="11" fill="var(--ink)" opacity=".55"/></svg>';
+// A laser is a bright core in a soft red glow. Its ends sit in small wall boxes.
+const laser=(x1,y1,x2,y2)=>'<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="var(--alarm)" stroke-width="15" opacity=".28"/><path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="var(--alarm)" stroke-width="6"/><path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="#ffd9d2" stroke-width="2"/>';
+const emitter=(x,y)=>'<rect x="'+(x-13)+'" y="'+(y-13)+'" width="26" height="26" rx="6" fill="#8f9bd1" stroke="var(--ink)" stroke-width="5"/><circle class="l-led" cx="'+x+'" cy="'+y+'" r="5"/>';
+const WEB=[[8,196,232,440],[246,212,30,440],[-240,30,-40,440],[-60,90,-420,440],[-640,40,-330,440],[-900,60,-1160,440],[-1300,40,-1010,440],[650,120,880,440],[900,40,720,440],[1010,40,1330,440],[1420,70,1140,440],[1560,40,1830,440]];
+const camera=(id,x,y)=>'<g transform="translate('+x+' '+y+')"><g id="'+id+'"><path class="l-cone" d="M44 -7L520 -92V92L44 7Z" fill="url(#l-look)"/><rect x="-34" y="-18" width="66" height="36" rx="8" fill="var(--silver)" stroke="var(--ink)" stroke-width="6"/><path d="M-22 -7H14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M32 -12H46V12H32Z" fill="var(--ink)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/><circle class="l-led" cx="-20" cy="7" r="5"/></g><path d="M0 -40V-4" stroke="var(--ink)" stroke-width="14"/><circle r="8" fill="#8f9bd1" stroke="var(--ink)" stroke-width="5"/></g>';
+const SECURITY='<svg class="l-layer" viewBox="'+VIEW+'" aria-hidden="true"><defs><linearGradient id="l-look" gradientUnits="userSpaceOnUse" x1="44" x2="520"><stop stop-color="#ffc93c" stop-opacity=".6"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></linearGradient></defs>'
+  +'<g id="l-web" fill="none">'+WEB.map(w=>laser(...w)).join('')+'</g>'+WEB.map(([a,b,c,d])=>emitter(a,b)+emitter(c,d)).join('')+camera('l-cam1',58,34)+camera('l-cam2',790,40)+camera('l-cam3',-300,40)+'</svg>';
+
+const SCENE_BACK='<svg class="l-layer" viewBox="'+VIEW+'" aria-hidden="true">'
   +'<path d="M286 52V126M562 52V126" stroke="var(--ink)" stroke-width="10"/>'
   +'<rect x="284" y="436" width="54" height="26" rx="6" fill="var(--ink)"/><rect x="510" y="436" width="54" height="26" rx="6" fill="var(--ink)"/>'
   +'<rect x="268" y="120" width="312" height="326" rx="26" fill="#6b77b8" stroke="var(--ink)" stroke-width="8"/><path d="M288 134H556" stroke="#a9b4e6" stroke-width="6" stroke-linecap="round"/>'
@@ -33,8 +61,8 @@ function doorFront(){
     +'<g id="l-knob">'+spokes+'<circle cx="132" cy="165" r="19" fill="var(--loot)" stroke="var(--ink)" stroke-width="6"/></g>'
     +'<path id="l-needle" d="M132 85l10 24h-20z" fill="var(--alarm)" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/></svg>'}
 const DOOR_BACK='<svg viewBox="0 0 264 278" aria-hidden="true"><rect x="3" y="3" width="258" height="272" rx="16" fill="#6b77b8" stroke="var(--ink)" stroke-width="7"/><rect x="40" y="36" width="184" height="206" rx="10" fill="#8f9bd1" stroke="var(--ink)" stroke-width="6"/><path d="M66 90H198M66 139H198M66 188H198" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/></svg>';
-const SCENE_FRONT='<svg class="l-layer" viewBox="0 0 600 480" aria-hidden="true">'
-  +'<g id="l-thief"><g id="l-sackback">'+sack+'</g>'+limb('l-arm2',17,'var(--paper)',true)
+const SCENE_FRONT='<svg class="l-layer" viewBox="'+VIEW+'" aria-hidden="true">'
+  +'<g id="l-trip" fill="none">'+laser(-3000,TRIP,118,TRIP)+'</g>'+emitter(126,TRIP)+'<g id="l-thief"><g id="l-sackback">'+sack+'</g>'+limb('l-arm2',17,'var(--paper)',true)
   +limb('l-leg2',20,'#3d4596')+limb('l-leg1',20,'#3d4596')
   +'<clipPath id="l-torso"><path d="M-43 -66Q-52 -152 -18 -160H22Q52 -152 45 -66Q0 -50 -43 -66Z"/></clipPath><g id="l-body">'
   +'<g clip-path="url(#l-torso)"><rect x="-60" y="-170" width="120" height="120" fill="var(--paper)"/><path d="M-60 -140Q0 -128 60 -140M-60 -115Q0 -103 60 -115M-60 -90Q0 -78 60 -90M-60 -66Q0 -54 60 -66" stroke="var(--night)" stroke-width="12" fill="none"/></g>'
@@ -64,7 +92,9 @@ function drawHeist(t){
   const x=back?mix(SPOT,away,gone*gone*.4+gone*.6):mix(away,SPOT,1-(1-came)*(1-came));
   const stride=t*13,step=walking?Math.sin(stride):0,cheer=part(t,6.9,7.1)*(1-part(t,9.3,9.5));
   const hop=cheer*Math.abs(Math.sin((t-6.9)*7))*26,bob=walking?Math.abs(Math.cos(stride))*7:Math.sin(t*3)*1.5;
-  set('l-thief','transform','translate('+x.toFixed(1)+' '+(FLOOR-4-hop).toFixed(1)+')'+(back?' scale(-1 1)':''));
+  // He creeps in under the laser and stands up once he is past it.
+  const crouch=back?0:1-ease(part(t,1.35,1.6));
+  set('l-thief','transform','translate('+x.toFixed(1)+' '+(FLOOR-4-hop).toFixed(1)+')'+(back?' scale(-1 1)':crouch?' scale('+(1+crouch*.1).toFixed(3)+' '+(1-crouch*.29).toFixed(3)+')':''));
 
   // Turning the dial: one turn for each answer, each the other way from the last.
   let turn=0,lit=0,said=-1,grip=0;
@@ -75,6 +105,13 @@ function drawHeist(t){
   for(let k=0;k<3;k++)set('l-lamp'+k,'fill',k<lit?TCOL[REEL_ANSWERS[k][1]]:'var(--night)');
   $('l-door').style.transform='perspective(190cqw) rotateY('+(open*104).toFixed(1)+'deg)';
   set('l-glow','opacity',(open*(.7+.12*Math.sin(t*5))).toFixed(2));show('l-hoard',open>0);
+  // Cracking the safe shuts the security down. It fades back in for the next round.
+  const guard=Math.max(1-part(t,6.5,6.9),part(t,11.4,11.9)),off=ease(1-guard);
+  set('l-web','opacity',(guard*(.72+.1*Math.sin(t*Math.PI))).toFixed(2));set('l-trip','opacity',guard.toFixed(2));
+  // The cameras sweep back and forth, never quite as far as him, and droop once they lose power.
+  const pan=Math.sin(t*Math.PI/3);
+  set('l-cam1','transform','rotate('+mix(100+pan*24,52,off).toFixed(1)+')');set('l-cam2','transform','rotate('+mix(125-pan*28,60,off).toFixed(1)+')');set('l-cam3','transform','rotate('+mix(75+pan*30,58,off).toFixed(1)+')');
+  $('stage').style.setProperty('--guard',guard.toFixed(2));
   $('l-beam').style.opacity=open.toFixed(2);
 
   // Arms and legs, measured from the point between his feet.
@@ -123,8 +160,8 @@ function startReel(){cancelAnimationFrame(reel.frame);reel.last=performance.now(
   const b=$('b-reel');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(reel.paused?'M8 5l11 7-11 7z':'M8 6v12M16 6v12')+'"/></svg>';b.setAttribute('aria-label',b.title=reel.paused?'Play the cartoon':'Pause the cartoon')}
 function landingCard(){
   return'<button type="button" id="b-reel"></button>'
-    +'<div id="stage" role="img" aria-label="Cartoon: a masked burglar listens at a safe that asks for a pizza topping. Pepperoni, pineapple and artichoke, each rarer than the last, turn the dial, and the safe swings open full of gold.">'
-    +'<div id="l-beam"></div>'+SCENE_BACK+'<div id="l-door"><div>'+doorFront()+'</div><div class="l-inside">'+DOOR_BACK+'</div></div>'+SCENE_FRONT+'</div>'
+    +'<div id="stage" role="img" aria-label="Cartoon: in a bank guarded by lasers and cameras, a masked burglar creeps under a laser and listens at a safe that asks for a pizza topping. Pepperoni, pineapple and artichoke, each rarer than the last, turn the dial, and the safe swings open full of gold.">'
+    +HALL+SECURITY+'<div id="l-beam"></div>'+SCENE_BACK+'<div id="l-door"><div>'+doorFront()+'</div><div class="l-inside">'+DOOR_BACK+'</div></div>'+SCENE_FRONT+'</div>'
     +'<div class="l-start"><h2>Name what nobody else would</h2><p>Seven locks a day. The rarer your answer, the bigger the loot.</p><button class="go" id="b-begin">Begin Cracking...</button>'+inviteCard()+'</div>'}
 function wireLanding(){
   if(!$('stage'))return;
