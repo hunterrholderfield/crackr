@@ -4,8 +4,8 @@
 // good answer: "w024 a1 m k03 w4 w12 w0". The server reads the same format (supabase/migrations/), so change both together.
 const RUN_CODE={won:'w',key:'k',alarm:'a',miss:'m'};
 const runNow=()=>ident().map(k=>{const i=S.order.indexOf(k),l=S.locks[i];return RUN_CODE[l.status]+l.ans.map(a=>LOCKS[i].tier(a)).join('')}).join(' ');
-const parseRun=run=>run.split(' ').map(t=>{const tiers=[...t.slice(1)].map(Number);return{end:t[0],tiers,best:tiers[tiers.length-1]}});
-const lockLoot=l=>l.end==='m'?0:TIERS[l.best].v*MULT[l.tiers.length]*(l.end==='a'?.5:1);
+const parseRun=run=>run.split(' ').map(t=>{const tiers=[...t.slice(1)].map(Number);return{end:t[0],tiers,best:Math.max(...tiers)}});
+const lockLoot=l=>l.end==='m'?0:holds(l.tiers)*(l.end==='a'?.5:1);
 const runLoot=run=>parseRun(run).reduce((t,l)=>t+lockLoot(l),0);
 
 const TITLES=[[1400000,'Perfect Heist'],[1150000,'Phantom'],[900000,'Mastermind'],[650000,'Cat Burglar'],[400000,'Safecracker'],[200000,'Lookout'],[75000,'Pickpocket'],[0,'Butterfingers']];

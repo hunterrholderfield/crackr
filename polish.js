@@ -108,9 +108,9 @@ const STEPS=[
   ()=>['Rarer answers pay more','<ol class="ladder">'+TIERS.map((t,i)=>'<li>'+chip(i)+'<span class="pay">'+money(t.v)+'</span></li>').join('')+'</ol>',
     'Common answers are Tin. The ones almost nobody thinks of are Diamond.'],
   ()=>['Bank it, or turn again','<ol class="ladder">'+[['Pepperoni',0],['Pineapple',2],['Artichoke',4]].map(([n,t],i)=>'<li><span>'+n+'</span><span class="pay">'+money(TIERS[t].v)+' x '+MULT[i+1]+'</span></li>').join('')+'</ol>',
-    'After a good answer you can take the loot, or turn the lock again with a rarer one. A lock pays for your last answer, and up to three turns raise the multiplier.'],
-  ()=>['Don\'t trip the alarm','<ol class="ladder"><li><span>Pineapple</span>'+chip(2)+'</li><li class="wrong"><span>Pepperoni</span><b>Too common!</b></li></ol>',
-    'Each answer must be rarer than the one before. Miss, and you keep only half of what the lock held. Miss on your first turn and it pays nothing. So start common, then climb.']];
+    'After a good answer you can take the loot, or turn the lock again with another one, up to three turns. A rarer answer lifts the whole lock to its value times the turn. A more common one still adds half its value, so it never costs you.'],
+  ()=>['Don\'t trip the alarm','<ol class="ladder"><li><span>Pineapple</span>'+chip(2)+'</li><li class="wrong"><span>Shoelace</span><b>Not a topping!</b></li></ol>',
+    'An answer that is not on the list, or one you already used, is a miss. Miss, and you keep only half of what the lock held. Miss on your first turn and it pays nothing.']];
 // With `then`, finishing or skipping goes straight on to it: the lesson came up because a new player pressed play.
 let step=0,after=null;
 function openHelp(then){step=0;after=typeof then==='function'?then:null;drawHelp();$('help').showModal()}
