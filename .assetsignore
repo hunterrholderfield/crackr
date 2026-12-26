@@ -1,0 +1,8 @@
+# Files in the repo that Cloudflare should not publish with the site.
+.*
+CNAME
+README.md
+node_modules
+supabase
+tools
+wrangler.jsonc
