@@ -21,6 +21,17 @@ A daily trivia heist that runs in the browser. You crack a seven-lock vault by n
 
 Serve the folder with any static file server, for example `python3 -m http.server`, and open the address it prints.
 
+## Hosting
+
+The site runs on Cloudflare as a Worker named `crackr` that only serves static files. Every push to `main` publishes the repo's root folder.
+
+- `wrangler.jsonc` is the setup Cloudflare reads. `.assetsignore` lists the files that stay unpublished, so add anything new that players should not be able to open.
+- Addresses lose their `.html`: `/stats.html` forwards to `/stats`, keeping anything after `?` or `#`.
+- `404.html` is shown for unknown addresses.
+- `crackr.io` is attached to the Worker in the Cloudflare dashboard, and a redirect rule there sends `www.crackr.io` to it.
+
+To see the site exactly as Cloudflare serves it, run `npx wrangler dev`.
+
 ## How scoring works
 
 Each answer falls in one of five tiers by its position in the list: Tin $10,000, Copper $25,000, Silver $50,000, Gold $80,000, Diamond $100,000. A lock pays the value of the last valid answer times 1, 1.5 or 2 for one, two or three answers. A later answer must be rarer than the one before it. If it is not, the alarm trips and the lock pays half of what it held.
